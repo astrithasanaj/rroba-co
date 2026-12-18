@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { ArrowRight, Bell, ChevronRight, UserPlus } from "lucide-react";
+import { Bell, ChevronRight, UserPlus } from "lucide-react";
 import catMode from "@/assets/cat-mode.jpg";
 import catOutdoor from "@/assets/cat-outdoor.jpg";
 import catInterior from "@/assets/cat-interior.jpg";
@@ -10,16 +10,16 @@ import catFemije from "@/assets/cat-femije.jpg";
 import catArt from "@/assets/cat-art.jpg";
 import catElektronik from "@/assets/cat-elektronik.jpg";
 import catHobi from "@/assets/cat-hobi.jpg";
-import homeBanner from "@/assets/home-banner.jpg";
 import { MobileShell } from "@/components/marketplace/MobileShell";
 import { ListingCard } from "@/components/marketplace/ListingCard";
-import { ListingCardSkeleton, ProductGridSkeleton } from "@/components/marketplace/Skeletons";
+import { ProductGridSkeleton, SkeletonBox } from "@/components/marketplace/Skeletons";
 
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUser } from "@/hooks/useCurrentUser";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { HOME_CATEGORIES } from "@/lib/categories";
 import { hydrateListings, type ListingRow, type ListingView } from "@/lib/listings";
+import { mergeHomeFeed } from "@/lib/home-feed";
 import { isGenderSpecificCategory, GENDER_SPECIFIC_CATEGORIES } from "@/lib/category-taxonomy";
 import { useTranslation } from "@/i18n";
 import { tCategory } from "@/i18n/tCategory";
@@ -44,6 +44,11 @@ const CATEGORY_IMAGES: Record<string, string> = {
 };
 
 type Tab = "for-you" | "following";
+
+// Remembered while the app stays open, so coming back from a product keeps the
+// chosen tab and the category row where the user left it.
+let rememberedTab: Tab = "for-you";
+let rememberedCategoryScroll = 0;
 
 // ---------- Data helpers (pure fetchers, reused by useQuery) ----------
 
@@ -244,10 +249,11 @@ function HomePage() {
   const queryClient = useQueryClient();
   const hasUnreadNotifications = useUnreadNotifications();
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>("for-you");
+  const [tab, setTab] = useState<Tab>(() => rememberedTab);
 
   const handleTabChange = (next: Tab) => {
     if (next === tab) return;
+    rememberedTab = next;
     setTab(next);
     const scroller =
       typeof document !== "undefined" ? document.querySelector<HTMLElement>(".page-wrapper") : null;
@@ -374,54 +380,48 @@ function HomePage() {
   const trendingData = trendingQuery.data;
   const followingData = followingQuery.data;
 
+  // One continuous feed from the existing sources, in the existing priority:
+  // paid placements, trending, new this week, then the newest listings. The
+  // newest listings follow the same rules the page already applies when it
+  // uses them to fill up the trending row.
+  const feedReady =
+    regularData !== undefined &&
+    trendingData !== undefined &&
+    newWeekData !== undefined &&
+    prefs !== undefined;
+  const feedItems = useMemo(() => {
+    if (!regularData || !trendingData || !newWeekData || !prefs) return [];
+    const regular = regularData.regular.filter(
+      (r) => r.category !== "Fëmijë & bebe" && passesPersonalization(r, prefs.allowedGenders),
+    );
+    return mergeHomeFeed(regularData.promoted, trendingData, newWeekData, regular);
+  }, [regularData, trendingData, newWeekData, prefs]);
+
   return (
     <MobileShell>
       <div style={{ backgroundColor: PAGE_BG, minHeight: "100%" }}>
         <header
           className="sticky top-0 z-30"
-          style={{ backgroundColor: PAGE_BG }}
+          style={{ backgroundColor: PAGE_BG, paddingTop: "env(safe-area-inset-top, 0px)" }}
         >
-          <div className="flex items-center justify-between px-5 pb-4 pt-5">
-            <div>
-              <h1
-                className="type-brand italic leading-none"
-                style={{
-                  color: INK,
-                  fontFamily: 'Georgia, "Times New Roman", serif',
-                  fontWeight: 700,
-                  fontSize: 40,
-                  letterSpacing: "-0.03em",
-                }}
-              >
-                Rroba
-              </h1>
-              <p
-                className="mt-1.5 uppercase"
-                style={{ color: INK, fontSize: 9.5, letterSpacing: "0.42em", opacity: 0.8 }}
-              >
-                {t("home.tagline")}
-              </p>
-            </div>
-            <Link
-              to="/notifications"
-              className="relative grid h-12 w-12 place-items-center rounded-full border"
-              style={{ borderColor: "var(--home-line)" }}
-              aria-label={t("home.notifications_aria")}
+          <div
+            className="grid items-center"
+            style={{
+              gridTemplateColumns: "44px minmax(0, 1fr) 44px",
+              height: 52,
+              padding: "0 8px 0 14px",
+            }}
+          >
+            <h1
+              className="type-brand italic"
+              aria-label="Rroba"
+              style={{ color: INK, "--type-display-size": "34px" } as React.CSSProperties}
             >
-              <Bell className="h-[22px] w-[22px]" strokeWidth={1.6} style={{ color: INK }} />
-              {hasUnreadNotifications && (
-                <span
-                  aria-hidden="true"
-                  className="absolute h-2 w-2 rounded-full"
-                  style={{ top: 9, right: 9, backgroundColor: WINE }}
-                />
-              )}
-            </Link>
-          </div>
-          <div className="px-5 pb-4">
+              R
+            </h1>
             <div
-              className="flex rounded-full"
-              style={{ backgroundColor: "var(--home-sand)", height: 52 }}
+              className="flex items-center justify-center"
+              style={{ gap: 26, minWidth: 0 }}
               role="tablist"
             >
               <TabButton active={tab === "for-you"} onClick={() => handleTabChange("for-you")}>
@@ -431,20 +431,26 @@ function HomePage() {
                 {t("home.tab_following")}
               </TabButton>
             </div>
+            <Link
+              to="/notifications"
+              className="relative grid h-11 w-11 place-items-center"
+              aria-label={t("home.notifications_aria")}
+            >
+              <Bell className="h-6 w-6" strokeWidth={1.7} style={{ color: INK }} />
+              {hasUnreadNotifications && (
+                <span
+                  aria-hidden="true"
+                  className="absolute h-2 w-2 rounded-full"
+                  style={{ top: 9, right: 9, backgroundColor: WINE }}
+                />
+              )}
+            </Link>
           </div>
         </header>
 
         <div key={tab} className="animate-fade-in" style={{ animationDuration: "150ms" }}>
           {tab === "for-you" ? (
-            <ForYou
-              regularLoading={regularData === undefined}
-              trendingLoading={trendingData === undefined}
-              newWeekLoading={newWeekData === undefined}
-              listings={regularData?.regular ?? []}
-              promoted={regularData?.promoted ?? []}
-              trending={trendingData ?? []}
-              newThisWeek={newWeekData ?? []}
-            />
+            <ForYou loading={!feedReady} items={feedItems} />
           ) : (
             <FollowingFeed
               loading={followingData === undefined}
@@ -473,149 +479,157 @@ function TabButton({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className="flex-1 rounded-full text-[15px] font-medium transition-colors"
+      className="relative inline-flex items-center whitespace-nowrap"
       style={{
-        background: active ? WINE : "transparent",
-        color: active ? "var(--home-ivory)" : MUTED,
-        flexBasis: 0,
-        minWidth: 0,
+        minHeight: 44,
+        background: "transparent",
+        color: active ? WINE : MUTED,
+        fontSize: 16,
+        fontWeight: active ? 600 : 500,
       }}
     >
       {children}
+      {active && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 rounded-full"
+          style={{ bottom: 5, height: 2, backgroundColor: WINE }}
+        />
+      )}
     </button>
   );
 }
 
-function ForYou({
-  regularLoading,
-  trendingLoading,
-  newWeekLoading,
-  listings,
-  promoted,
-  trending,
-  newThisWeek,
-}: {
-  regularLoading: boolean;
-  trendingLoading: boolean;
-  newWeekLoading: boolean;
-  listings: ListingView[];
-  promoted: ListingView[];
-  trending: ListingView[];
-  newThisWeek: ListingView[];
-}) {
+// Six whole photos and a slice of the next one on a phone-width screen.
+const CATEGORY_SIZE = "clamp(50px, calc((min(100vw, 480px) - 33px) / 6.4), 60px)";
+
+function CategoryCarousel() {
   const { t } = useTranslation();
-  const noContentAtAll =
-    !regularLoading &&
-    !trendingLoading &&
-    !newWeekLoading &&
-    listings.length === 0 &&
-    promoted.length === 0 &&
-    trending.length === 0 &&
-    newThisWeek.length === 0;
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [hasMore, setHasMore] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    if (rememberedCategoryScroll > 0) el.scrollLeft = rememberedCategoryScroll;
+    const update = () => {
+      rememberedCategoryScroll = el.scrollLeft;
+      setHasMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  const scrollOn = () => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    el.scrollBy({ left: el.clientWidth * 0.6, behavior: "smooth" });
+  };
+
+  return (
+    <nav className="relative mt-1" aria-label={t("home.categories")}>
+      <div
+        ref={scrollerRef}
+        className="category-scroll"
+        style={{ padding: "0 9px", gap: 4, scrollPaddingLeft: 9, scrollPaddingRight: 9 }}
+      >
+        {HOME_CATEGORIES.map(({ key, label }) => {
+          const k: string = key;
+          const hasGender = k === "mode" || k === "femije";
+          const hasSubcategory =
+            k === "outdoor" ||
+            k === "interior" ||
+            k === "art" ||
+            k === "elektronik" ||
+            k === "hobi";
+          const linkProps = hasGender
+            ? ({ to: "/category/$slug/choose-gender", params: { slug: key } } as const)
+            : hasSubcategory
+              ? ({ to: "/category/$slug/subcategory", params: { slug: key } } as const)
+              : ({
+                  to: "/category/$slug/$gender",
+                  params: { slug: key, gender: "all" },
+                } as const);
+          return (
+            <Link
+              key={key}
+              {...linkProps}
+              aria-label={tCategory(label, t)}
+              className="tap-icon block shrink-0 overflow-hidden rounded-full"
+              style={{
+                width: CATEGORY_SIZE,
+                height: CATEGORY_SIZE,
+                backgroundColor: "var(--home-sand)",
+                scrollSnapAlign: "start",
+              }}
+            >
+              <img
+                src={CATEGORY_IMAGES[k]}
+                alt=""
+                width={60}
+                height={60}
+                loading="eager"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            </Link>
+          );
+        })}
+      </div>
+      {hasMore && (
+        <button
+          type="button"
+          onClick={scrollOn}
+          aria-label={t("home.categories_more")}
+          className="absolute right-0 top-0 grid place-items-center"
+          style={{ width: 30, height: "100%", background: "transparent" }}
+        >
+          <ChevronRight
+            aria-hidden="true"
+            className="h-5 w-5"
+            strokeWidth={2.6}
+            style={{
+              color: "var(--background)",
+              filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.45))",
+            }}
+          />
+        </button>
+      )}
+    </nav>
+  );
+}
+
+function FeedCardSkeleton() {
+  return (
+    <div>
+      <SkeletonBox
+        className="w-full rounded-[11px]"
+        style={{ aspectRatio: "9 / 10", backgroundColor: "var(--home-sand)" }}
+      />
+      <div className="mt-2 space-y-1.5 px-1">
+        <SkeletonBox
+          className="h-3.5 w-3/4 rounded"
+          style={{ backgroundColor: "var(--home-sand)" }}
+        />
+        <SkeletonBox className="h-3 w-1/3 rounded" style={{ backgroundColor: "var(--home-sand)" }} />
+      </div>
+    </div>
+  );
+}
+
+function ForYou({ loading, items }: { loading: boolean; items: ListingView[] }) {
+  const { t } = useTranslation();
 
   return (
     <>
-      {/* Categories */}
-      <section className="mt-3">
-        <div className="px-5">
-          <SectionHeader title={t("home.categories")} />
-        </div>
-        <div className="category-scroll mt-4 pb-1" style={{ padding: "0 20px", gap: 12 }}>
-          {HOME_CATEGORIES.map(({ key, label }) => {
-            const k: string = key;
-            const hasGender = k === "mode" || k === "femije";
-            const hasSubcategory =
-              k === "outdoor" ||
-              k === "interior" ||
-              k === "art" ||
-              k === "elektronik" ||
-              k === "hobi";
-            const linkProps = hasGender
-              ? ({ to: "/category/$slug/choose-gender", params: { slug: key } } as const)
-              : hasSubcategory
-                ? ({ to: "/category/$slug/subcategory", params: { slug: key } } as const)
-                : ({
-                    to: "/category/$slug/$gender",
-                    params: { slug: key, gender: "all" },
-                  } as const);
-            return (
-              <Link
-                key={key}
-                {...linkProps}
-                className="flex flex-col items-center"
-                style={{ flex: "0 0 78px", scrollSnapAlign: "start" }}
-              >
-                <div
-                  className="tap-icon overflow-hidden rounded-full"
-                  style={{ width: 78, height: 78, backgroundColor: "var(--home-sand)" }}
-                >
-                  <img
-                    src={CATEGORY_IMAGES[k]}
-                    alt=""
-                    width={78}
-                    height={78}
-                    loading="eager"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <span
-                  className="mt-2 text-center leading-tight line-clamp-2"
-                  style={{
-                    color: INK,
-                    fontSize: 14,
-                    width: 82,
-                    fontFamily: "var(--font-sans)",
-                  }}
-                >
-                  {tCategory(label, t)}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
+      <CategoryCarousel />
 
-      {/* Static editorial banner */}
-      <section className="mt-8 px-5">
-        <Link
-          to="/search"
-          className="relative block overflow-hidden rounded-[22px]"
-          style={{ aspectRatio: "2.1 / 1", backgroundColor: "var(--home-sand)" }}
-        >
-          <img
-            src={homeBanner}
-            alt=""
-            width={1280}
-            height={608}
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="relative flex h-full flex-col justify-center pl-5 pr-[45%]">
-            <h3
-              className="type-editorial leading-[1.15]"
-              style={{ color: INK, fontSize: 26, fontFamily: "var(--font-display)" }}
-            >
-              {t("home.banner_title")}
-            </h3>
-            <p
-              className="mt-2 uppercase"
-              style={{ color: INK, fontSize: 12, letterSpacing: 0, opacity: 0.75 }}
-            >
-              {t("home.banner_sub")}
-            </p>
-            <span
-              className="mt-3 inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs"
-              style={{ backgroundColor: "var(--home-ivory)", color: INK }}
-            >
-              {t("home.banner_cta")} <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </span>
-          </div>
-        </Link>
-      </section>
-
-      {noContentAtAll ? (
+      {!loading && items.length === 0 ? (
         <div
           className="mx-5 mt-8 rounded-2xl border border-dashed p-8 text-center text-sm"
           style={{ borderColor: "var(--home-line)", color: MUTED }}
@@ -623,71 +637,19 @@ function ForYou({
           {t("home.empty_no_items")}
         </div>
       ) : (
-        <>
-          {promoted.length > 0 && (
-            <section className="mt-7">
-              <div className="px-5">
-                <SectionHeader title={t("home.section_featured")} />
-              </div>
-              <div
-                className="mt-3 flex gap-3 overflow-x-auto px-5 pb-2 [&::-webkit-scrollbar]:hidden"
-                style={{ scrollbarWidth: "none" }}
-              >
-                {promoted.map((l, i) => (
-                  <div key={l.id} style={{ width: 168, flexShrink: 0 }}>
-                    <ListingCard listing={l} eager={i < 2} variant="home" />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {(trendingLoading || trending.length > 0) && (
-            <section className="mt-9 px-5">
-              <SectionHeader title={t("home.section_trending")} seeAllSearch={{ section: "trending" }} />
-              <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5">
-                {trendingLoading
-                  ? Array.from({ length: 4 }).map((_, i) => (
-                      <ListingCardSkeleton key={i} aspect="3/4" />
-                    ))
-                  : trending.map((l, i) => (
-                      <ListingCard key={l.id} listing={l} eager={i < 4} variant="home" />
-                    ))}
-              </div>
-            </section>
-          )}
-
-          {(newWeekLoading || newThisWeek.length > 0) && (
-            <section className="mt-9 px-5">
-              <SectionHeader title={t("home.section_new_week")} seeAllSearch={{ section: "new" }} />
-              <div
-                className="mt-3 flex gap-3 overflow-x-auto pb-2 [&::-webkit-scrollbar]:hidden"
-                style={{ scrollbarWidth: "none" }}
-              >
-                {newWeekLoading
-                  ? Array.from({ length: 4 }).map((_, i) => (
-                      <div key={i} style={{ width: 168, flexShrink: 0 }}>
-                        <ListingCardSkeleton aspect="3/4" />
-                      </div>
-                    ))
-                  : newThisWeek.map((l, i) => (
-                      <div key={l.id} style={{ width: 168, flexShrink: 0 }}>
-                        <ListingCard listing={l} eager={i < 2} variant="home" />
-                      </div>
-                    ))}
-              </div>
-            </section>
-          )}
-
-          {regularLoading && listings.length === 0 && (
-            <section className="mt-7 px-[18px]">
-              <ProductGridSkeleton count={6} />
-            </section>
-          )}
-
-          <div className="h-24" />
-        </>
+        <section
+          className="grid grid-cols-2"
+          style={{ marginTop: 12, padding: "0 10px", columnGap: 6, rowGap: 14 }}
+        >
+          {loading
+            ? Array.from({ length: 6 }).map((_, i) => <FeedCardSkeleton key={i} />)
+            : items.map((l, i) => (
+                <ListingCard key={l.id} listing={l} eager={i < 4} variant="feed" />
+              ))}
+        </section>
       )}
+
+      <div className="h-24" />
     </>
   );
 }
@@ -757,36 +719,5 @@ function FollowingFeed({
       </div>
       <div className="h-24" />
     </section>
-  );
-}
-
-
-
-function SectionHeader({
-  title,
-  seeAllSearch,
-}: {
-  title: string;
-  seeAllSearch?: { section?: "new" | "trending" };
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex items-center justify-between">
-      <h3
-        className="type-editorial"
-        style={{ color: INK, fontSize: 28, fontFamily: "var(--font-display)" }}
-      >
-        {title}
-      </h3>
-      <Link
-        to="/search"
-        search={seeAllSearch ?? {}}
-        className="inline-flex items-center gap-1 text-sm"
-        style={{ color: MUTED }}
-      >
-        {t("common.seeAll")}
-        <ChevronRight className="h-4 w-4" strokeWidth={1.6} />
-      </Link>
-    </div>
   );
 }

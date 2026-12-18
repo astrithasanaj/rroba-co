@@ -210,6 +210,16 @@ input::placeholder, textarea::placeholder {
   pointer-events: auto !important;
 }
 
+/* Home's floating bar: frosted white, solid white where blur is unavailable. */
+.bottom-nav--glass {
+  background: color-mix(in srgb, var(--background) 68%, transparent);
+  border: 1px solid color-mix(in srgb, var(--background) 60%, transparent);
+  box-shadow: 0 8px 28px -14px rgba(17, 17, 17, 0.28), 0 0 0 0.5px rgba(17, 17, 17, 0.06);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav--glass { background: var(--background); }
+}
+
 .page-wrapper {
   position: absolute !important;
   inset: 0 !important;
@@ -348,6 +358,23 @@ h2:not(.type-page-title), h3:not(.type-editorial) {
   font-size: var(--type-product-size) !important;
   font-weight: 600 !important;
   line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+}
+
+/* Home feed cards: understated two-row product text under a large photo. */
+.type-feed-title {
+  font-family: var(--font-sans) !important;
+  font-size: 14.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0 !important;
+}
+
+.type-feed-meta {
+  font-family: var(--font-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
   letter-spacing: 0 !important;
 }
 

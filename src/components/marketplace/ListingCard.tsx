@@ -5,6 +5,7 @@ import { LikeButton } from "./LikeButton";
 import type { ListingView } from "@/lib/listings";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { feedCardMeta } from "@/lib/home-feed";
 
 import { warmImage } from "@/lib/prefetch";
 import { prefetchProductListing } from "@/lib/product-queries";
@@ -17,14 +18,19 @@ export function ListingCard({
   isOnProfileGrid = false,
   variant = "default",
 }: {
-  variant?: "default" | "home";
+  variant?: "default" | "home" | "feed";
   listing: ListingView;
   aspect?: "3/4" | "1/1" | "4/5";
   eager?: boolean;
   isOnProfileGrid?: boolean;
 }) {
   const isHome = variant === "home";
-  const aspectClass = isHome
+  // The Home feed card: image-led, heart bottom-right, two short text rows.
+  const isFeed = variant === "feed";
+  const isCompact = isHome || isFeed;
+  const aspectClass = isFeed
+    ? "aspect-[9/10]"
+    : isHome
     ? "aspect-square"
     : aspect === "1/1" ? "aspect-square" : aspect === "4/5" ? "aspect-[4/5]" : "aspect-[3/4]";
   const isSold = listing.sold || listing.status === "sold";
@@ -54,7 +60,7 @@ export function ListingCard({
       className="group block"
     >
       <div
-        className={`relative ${aspectClass} overflow-hidden ${isHome ? "rounded-[22px]" : "rounded-2xl"}`}
+        className={`relative ${aspectClass} overflow-hidden ${isFeed ? "rounded-[11px]" : isHome ? "rounded-[22px]" : "rounded-2xl"}`}
         style={{ position: "relative", backgroundColor: "var(--brand-rose-soft)" }}
       >
         {/* Stabil placeholder — reserverer alltid plassen, ingen layout shift */}
@@ -98,7 +104,7 @@ export function ListingCard({
         )}
 
         {/* Rroba watermark */}
-        {hasCover && !isHome && (
+        {hasCover && !isCompact && (
           <span
             className="pointer-events-none absolute left-2 top-2 select-none italic"
             style={{
@@ -114,7 +120,7 @@ export function ListingCard({
           </span>
         )}
 
-        {totalImages > 1 && !isSold && hasCover && !isHome && (
+        {totalImages > 1 && !isSold && hasCover && !isCompact && (
           <div className="pointer-events-none absolute inset-x-2 top-2 flex gap-1">
             {Array.from({ length: totalImages }).map((_, i) => (
               <div
@@ -158,6 +164,15 @@ export function ListingCard({
           />
         )}
 
+        {isFeed && (
+          <LikeButton
+            listingId={listing.id}
+            variant="overlay-light"
+            size={23}
+            className="absolute bottom-0 right-0 z-[3]"
+          />
+        )}
+
         {listing.is_promoted && !isHome && (
           <span
             className="pointer-events-none select-none"
@@ -177,7 +192,16 @@ export function ListingCard({
           </span>
         )}
       </div>
-      {isHome ? (
+      {isFeed ? (
+        <div className="mt-1.5 px-1">
+          <p className="type-feed-title truncate" style={{ color: "var(--home-ink)" }}>
+            {listing.title}
+          </p>
+          <p className="type-feed-meta truncate" style={{ color: "var(--home-taupe)" }}>
+            {feedCardMeta(listing.size, listing.price)}
+          </p>
+        </div>
+      ) : isHome ? (
         <div className="mt-2.5 px-0.5">
           <div className="flex items-baseline justify-between gap-2">
             <p

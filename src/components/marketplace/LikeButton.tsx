@@ -12,7 +12,7 @@ export function LikeButton({
   listingId: string;
   className?: string;
   size?: number;
-  variant?: "solid" | "overlay";
+  variant?: "solid" | "overlay" | "overlay-light";
 }) {
   const { userId, likes, toggleLike } = useUserCollections();
   const navigate = useNavigate();
@@ -40,10 +40,10 @@ export function LikeButton({
       aria-pressed={liked}
       aria-busy={busy}
       disabled={busy}
-      className={`grid min-h-11 min-w-11 place-items-center rounded-full backdrop-blur transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-100 ${className}`}
+      className={`grid min-h-11 min-w-11 place-items-center rounded-full ${variant === "overlay-light" ? "" : "backdrop-blur"} transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-100 ${className}`}
       style={{
         backgroundColor:
-          variant === "overlay"
+          variant === "overlay" || variant === "overlay-light"
             ? "transparent"
             : "color-mix(in srgb, var(--brand-surface) 85%, transparent)",
       }}
@@ -53,11 +53,21 @@ export function LikeButton({
         style={{
           width: size,
           height: size,
-          color: liked ? "var(--brand-rose)" : "var(--brand-ink)",
-          filter: variant === "overlay" ? "drop-shadow(0 1px 2px rgba(0,0,0,0.35))" : undefined,
+          color:
+            variant === "overlay-light"
+              ? "#ffffff"
+              : liked
+                ? "var(--brand-rose)"
+                : "var(--brand-ink)",
+          filter:
+            variant === "overlay" || variant === "overlay-light"
+              ? "drop-shadow(0 1px 2px rgba(0,0,0,0.35))"
+              : undefined,
         }}
         strokeWidth={1.8}
-        fill={liked ? "currentColor" : "none"}
+        fill={
+          liked ? (variant === "overlay-light" ? "var(--brand-rose)" : "currentColor") : "none"
+        }
       />
     </button>
   );

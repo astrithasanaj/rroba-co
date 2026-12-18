@@ -54,6 +54,7 @@ export const en: TranslationSchema = {
     tab_for_you: "For you",
     tab_following: "Following",
     categories: "Categories",
+    categories_more: "More categories",
     section_featured: "Featured",
     section_trending: "Trending now",
     section_new_week: "New this week",

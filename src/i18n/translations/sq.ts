@@ -55,6 +55,7 @@ export const sq = {
     tab_for_you: "Për ty",
     tab_following: "Duke ndjekur",
     categories: "Kategoritë",
+    categories_more: "Më shumë kategori",
     section_featured: "Të zgjedhura",
     section_trending: "Në trend tani",
     section_new_week: "E re këtë javë",
