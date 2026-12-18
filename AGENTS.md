@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep shared typography roles in `src/styles.css`; mark branding, editorial headings, product titles and profile handles explicitly so global UI defaults remain readable without changing behavior.
+- Listing filters (text, brands, category, size, price…) are applied only through `applyListingFilters` in `src/lib/listing-search.ts`, and filter state on `/search` and the category results page lives in URL search params, so every list filters identically and survives back navigation.

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search as SearchIcon,
@@ -20,6 +20,7 @@ import {
   LayoutGrid,
   Venus,
   Mars,
+  Tag,
 } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
@@ -60,6 +61,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { CategoryPickerSheet } from "@/components/marketplace/CategoryPickerSheet";
+import { BrandPickerSheet } from "@/components/marketplace/BrandPickerSheet";
+import {
+  ActiveFilterChips,
+  buildCommonChips,
+  type FilterChip,
+} from "@/components/marketplace/ActiveFilterChips";
+import {
+  applyListingFilters,
+  brandIndexQueryOptions,
+  brandKey,
+  countListings,
+  searchString,
+  searchStringList,
+  suggestBrands,
+  toggleBrand,
+  topBrands,
+  type BrandEntry,
+  type BrandSuggestion,
+  type GenderTab,
+  type ListingFilterInput,
+} from "@/lib/listing-search";
 import {
   emptySelection,
   selectedDbCategories,
@@ -81,17 +103,43 @@ const GLASS_BORDER = "color-mix(in srgb, var(--brand-border) 80%, transparent)";
 const FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-[color:var(--brand-surface)]";
 
+type Tab = "main" | "profile" | "brand" | "category";
+
+// Everything the customer chose lives in the URL, so opening a listing and
+// going back returns to the same search, filters and (cached) results.
 type Search = {
   q?: string;
   category?: string;
   section?: "new" | "trending";
+  brands?: string[];
+  g?: GenderTab;
+  cats?: string[];
+  subs?: string[];
+  size?: string;
+  condition?: string;
+  city?: string;
+  gender?: string;
+  priceMin?: string;
+  priceMax?: string;
+  tab?: Tab;
 };
 
 export const Route = createFileRoute("/search")({
   validateSearch: (s: Record<string, unknown>): Search => ({
-    q: typeof s.q === "string" ? s.q : undefined,
-    category: typeof s.category === "string" ? s.category : undefined,
+    q: searchString(s.q),
+    category: searchString(s.category),
     section: s.section === "new" || s.section === "trending" ? s.section : undefined,
+    brands: searchStringList(s.brands),
+    g: s.g === "Femra" || s.g === "Meshkuj" || s.g === "Fëmijë" ? s.g : undefined,
+    cats: searchStringList(s.cats),
+    subs: searchStringList(s.subs),
+    size: searchString(s.size),
+    condition: searchString(s.condition),
+    city: searchString(s.city),
+    gender: searchString(s.gender),
+    priceMin: searchString(s.priceMin),
+    priceMax: searchString(s.priceMax),
+    tab: s.tab === "profile" || s.tab === "brand" || s.tab === "category" ? s.tab : undefined,
   }),
   component: () => (
     <SwipeBackWrapper>
@@ -109,7 +157,17 @@ type Filters = {
   priceMax?: string;
 };
 
-type Tab = "main" | "profile" | "brand" | "category";
+const NO_BRANDS: BrandEntry[] = [];
+
+/** Empty text and empty lists leave the URL instead of staying as "". */
+function tidySearch(next: Search): Search {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(next)) {
+    if (value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) continue;
+    out[key] = value;
+  }
+  return out as Search;
+}
 
 type ProfileRow = {
   id: string;
@@ -144,64 +202,82 @@ function saveRecent(list: string[]) {
 function SearchPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { q: initialQ, category: initialCategory, section } = Route.useSearch();
+  const navigateSearch = Route.useNavigate();
+  const search = Route.useSearch();
+  const { q: initialQ, category: initialCategory, section } = search;
   const [q, setQ] = useState(initialQ ?? "");
   const [focused, setFocused] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [showBrandPicker, setShowBrandPicker] = useState(false);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [pickerInitialKey, setPickerInitialKey] = useState<string | undefined>(undefined);
   const [pickerInitialGroupLabel, setPickerInitialGroupLabel] = useState<string | undefined>(
     undefined,
   );
   const [pickerInitialBucket, setPickerInitialBucket] = useState(false);
-  const [genderTab, setGenderTab] = useState<"Femra" | "Meshkuj" | "Fëmijë" | null>(null);
-  const [filters, setFilters] = useState<Filters>({});
-  const [catSelection, setCatSelection] = useState<CategorySelection>(() => {
+
+  const update = useCallback(
+    (patch: Partial<Search>) => {
+      navigateSearch({
+        to: ".",
+        search: (prev) => tidySearch({ ...prev, ...patch }),
+        replace: true,
+      });
+    },
+    [navigateSearch],
+  );
+
+  const genderTab = search.g ?? null;
+  const setGenderTab = (v: GenderTab | null) => update({ g: v ?? undefined });
+  const tab: Tab = search.tab ?? "main";
+  const setTab = (next: Tab) => update({ tab: next === "main" ? undefined : next });
+
+  const brandsId = (search.brands ?? []).join("\u0001");
+  const brands = useMemo(() => (brandsId ? brandsId.split("\u0001") : []), [brandsId]);
+
+  const filters: Filters = useMemo(
+    () => ({
+      size: search.size,
+      condition: search.condition,
+      city: search.city,
+      gender: search.gender,
+      priceMin: search.priceMin,
+      priceMax: search.priceMax,
+    }),
+    [search.size, search.condition, search.city, search.gender, search.priceMin, search.priceMax],
+  );
+
+  const catsId = (search.cats ?? []).join("\u0001");
+  const subsId = (search.subs ?? []).join("\u0001");
+  const catSelection = useMemo<CategorySelection>(() => {
     const sel = emptySelection();
-    // Handoff from other pages via sessionStorage
-    if (typeof window !== "undefined") {
-      try {
-        const raw = window.sessionStorage.getItem("rroba-cat-selection");
-        if (raw) {
-          const parsed = JSON.parse(raw) as { categories?: string[]; subcategories?: string[] };
-          (parsed.categories ?? []).forEach((c) => sel.categories.add(c));
-          (parsed.subcategories ?? []).forEach((s) => sel.subcategories.add(s));
-          window.sessionStorage.removeItem("rroba-cat-selection");
-          return sel;
-        }
-      } catch {
-        /* ignore */
-      }
-    }
+    if (catsId) catsId.split("\u0001").forEach((c) => sel.categories.add(c));
+    if (subsId) subsId.split("\u0001").forEach((c) => sel.subcategories.add(c));
     // Support deep-link ?category=Veshje etc.
-    if (initialCategory) {
+    if (!catsId && !subsId && initialCategory) {
       const node = CATEGORY_TAXONOMY.find((n) => n.categories.includes(initialCategory));
       if (node) sel.categories.add(node.key);
     }
     return sel;
-  });
+  }, [catsId, subsId, initialCategory]);
+  const setCatSelection = (sel: CategorySelection) =>
+    update({ cats: [...sel.categories], subs: [...sel.subcategories], category: undefined });
 
   const [recent, setRecent] = useState<string[]>(() => loadRecent());
   const inputRef = useRef<HTMLInputElement>(null);
-  const [tab, setTab] = useState<Tab>("main");
   const [me, setMe] = useState<string | null>(null);
   const [profileResults, setProfileResults] = useState<ProfileRow[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileCounts, setProfileCounts] = useState<Record<string, number>>({});
   const [followingSet, setFollowingSet] = useState<Set<string>>(new Set());
-  const [brandResults, setBrandResults] = useState<string[]>([]);
 
   useEffect(() => {
     getCurrentUserId().then((id) => setMe(id));
   }, []);
 
-  useEffect(() => {
-    setQ(initialQ ?? "");
-  }, [initialQ]);
-
   const activeCount = useMemo(
-    () => Object.values(filters).filter((v) => v && v.length > 0).length,
-    [filters],
+    () => Object.values(filters).filter((v) => v && v.length > 0).length + brands.length,
+    [filters, brands],
   );
 
   const catChips = useMemo(() => selectionChips(catSelection), [catSelection]);
@@ -210,7 +286,7 @@ function SearchPage() {
 
   const hasQuery = q.trim().length > 0;
   const hasCategory = selectionCount(catSelection) > 0;
-  const showResults = hasQuery || hasCategory || !!section;
+  const showResults = hasQuery || hasCategory || !!section || activeCount > 0;
 
   // Debounced søketekst — holder query-key stabil mens brukeren skriver.
   const [debouncedQ, setDebouncedQ] = useState(q.trim());
@@ -219,54 +295,63 @@ function SearchPage() {
     return () => clearTimeout(timer);
   }, [q]);
 
+  // Tekst som kommer utenfra (lenke, tilbake-navigasjon) fyller feltet. Vårt
+  // eget ekko av det brukeren nettopp skrev skal ikke overskrive skrivingen.
+  useEffect(() => {
+    const incoming = (initialQ ?? "").trim();
+    if (incoming === debouncedQ) return;
+    setQ(initialQ ?? "");
+    setDebouncedQ(incoming);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQ]);
+
   // Hold søketeksten i URL-en (replace) slik at tilbake-navigasjon fra en
   // annonse gjenoppretter samme søk — og treffer query-cachen.
   useEffect(() => {
     const current = (initialQ ?? "").trim();
     if (current === debouncedQ) return;
-    navigate({
-      to: "/search",
-      search: (prev) => ({ ...prev, q: debouncedQ || undefined }),
-      replace: true,
-    });
+    update({ q: debouncedQ || undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQ]);
 
+  // Brands with available listings — one cached request for shortcuts, picker and suggestions.
+  const brandIndexQuery = useQuery(brandIndexQueryOptions);
+  const brandIndex = brandIndexQuery.data ?? NO_BRANDS;
+  const shortcutBrands = useMemo(
+    () => topBrands(brandIndex, genderTab, brands),
+    [brandIndex, genderTab, brands],
+  );
+  const brandMatches = useMemo(
+    () => (hasQuery ? suggestBrands(brandIndex, q, brands, 20) : []),
+    [brandIndex, q, brands, hasQuery],
+  );
+
+  const filterInput = useMemo<ListingFilterInput>(
+    () => ({
+      q: debouncedQ,
+      brands,
+      categories: dbCategories,
+      subcategories: subLabels,
+      subcategoryTitleFallback: true,
+      ...filters,
+      genderTab,
+    }),
+    [debouncedQ, brands, dbCategories, subLabels, filters, genderTab],
+  );
+  // Stored spellings of the selected brands (e.g. " Zara ") are part of the request.
+  const brandVariants = useMemo(
+    () => brands.map((b) => brandIndex.find((e) => e.key === brandKey(b))?.variants ?? []),
+    [brands, brandIndex],
+  );
 
   const resultsQuery = useQuery({
-    queryKey: [
-      "search-results",
-      { q: debouncedQ, dbCategories, subLabels, filters, genderTab, section: section ?? null },
-    ] as const,
-    enabled: showResults,
+    queryKey: ["search-results", { ...filterInput, brandVariants, section: section ?? null }] as const,
+    enabled: showResults && (brands.length === 0 || !brandIndexQuery.isPending),
     staleTime: 30_000,
     placeholderData: (previous) => previous,
     queryFn: async () => {
       let query = supabase.from("listings").select("*").eq("status", "active");
-      if (debouncedQ) {
-        const term = `%${debouncedQ}%`;
-        query = query.or(`title.ilike.${term},description.ilike.${term},brand.ilike.${term}`);
-      }
-      if (dbCategories.length > 0) query = query.in("category", dbCategories);
-      if (subLabels.length > 0) {
-        // Match against the stored subcategory column (single source of truth
-        // set by the sell form). Fall back to title ilike for legacy rows.
-        const orExpr = [
-          `subcategory.in.(${subLabels.map((s) => `"${s.replace(/"/g, "")}"`).join(",")})`,
-          ...subLabels.map((s) => `title.ilike.%${s.replace(/[,()"']/g, "")}%`),
-        ].join(",");
-        query = query.or(orExpr);
-      }
-      if (filters.size) query = query.ilike("size", filters.size);
-      if (filters.condition) query = query.eq("condition", filters.condition);
-      if (filters.city) query = query.eq("city", filters.city);
-      if (filters.gender) query = query.eq("gender", filters.gender);
-      if (genderTab === "Femra" || genderTab === "Meshkuj") {
-        query = query.eq("gender", genderTab);
-      } else if (genderTab === "Fëmijë") {
-        query = query.eq("category", "Fëmijë & bebe");
-      }
-      if (filters.priceMin) query = query.gte("price", Number(filters.priceMin));
-      if (filters.priceMax) query = query.lte("price", Number(filters.priceMax));
+      query = applyListingFilters(query, { ...filterInput, brandIndex });
       query = query.order("created_at", { ascending: section !== "trending" });
       const { data } = await query.limit(60);
 
@@ -293,13 +378,15 @@ function SearchPage() {
   });
 
   const results: ListingView[] = showResults ? (resultsQuery.data ?? []) : [];
-  const loading = showResults && resultsQuery.isFetching;
+  // Spinner only while there is nothing to show; cached results stay on screen
+  // (and keep their scroll position) while a newer answer loads.
+  const loading = showResults && resultsQuery.data === undefined;
+  const refreshing = showResults && resultsQuery.isFetching;
 
   // Profile + brand search
   useEffect(() => {
     if (!hasQuery) {
       setProfileResults([]);
-      setBrandResults([]);
       setProfileCounts({});
       return;
     }
@@ -391,24 +478,6 @@ function SearchPage() {
       if (active) setProfileResults(ranked.slice(0, 20));
 
 
-      // Brand suggestions from listings
-      const { data: brandRows } = await supabase
-        .from("listings")
-        .select("brand")
-        .ilike("brand", term)
-        .eq("status", "active")
-        .not("brand", "is", null)
-        .limit(60);
-      if (active) {
-        const uniq = Array.from(
-          new Set(
-            (brandRows ?? [])
-              .map((r: any) => (r.brand as string | null) ?? "")
-              .filter((b) => b.trim().length > 0),
-          ),
-        ).slice(0, 20);
-        setBrandResults(uniq);
-      }
       if (active) setProfileLoading(false);
     };
     const t = setTimeout(run, 250);
@@ -479,23 +548,56 @@ function SearchPage() {
   };
 
   const pickCategoryCard = (key: string) => {
-    const sel = emptySelection();
-    sel.categories.add(key);
-    setCatSelection(sel);
-    navigate({ to: "/search", search: {} });
+    update({ cats: [key], subs: undefined, category: undefined });
   };
 
   const removeChip = (id: string) => {
-    setCatSelection((prev) => {
-      const next: CategorySelection = {
-        categories: new Set(prev.categories),
-        subcategories: new Set(prev.subcategories),
-      };
-      if (id.startsWith("cat:")) next.categories.delete(id.slice(4));
-      else if (id.startsWith("sub:")) next.subcategories.delete(id.slice(4));
-      return next;
-    });
+    const next: CategorySelection = {
+      categories: new Set(catSelection.categories),
+      subcategories: new Set(catSelection.subcategories),
+    };
+    if (id.startsWith("cat:")) next.categories.delete(id.slice(4));
+    else if (id.startsWith("sub:")) next.subcategories.delete(id.slice(4));
+    setCatSelection(next);
   };
+
+  // Selecting a brand always lands on the product results (never stays on the Marka tab).
+  const applyBrands = (next: string[]) => update({ brands: next, tab: undefined });
+  const pickSuggestedBrand = (s: BrandSuggestion) => {
+    const rest = s.rest.trim();
+    setQ(rest);
+    setDebouncedQ(rest);
+    update({ brands: toggleBrand(brands, s.brand.name), q: rest || undefined, tab: undefined });
+    inputRef.current?.blur();
+  };
+
+  const patchFilters = (next: Filters & { brands?: string[] }) => update(next);
+  const chips: FilterChip[] = [
+    ...buildCommonChips(t, brands, {}, patchFilters),
+    ...catChips.map((c) => {
+      const label = tCategory(c.label, t);
+      return {
+        id: c.id,
+        label,
+        removeLabel: t("search.remove_filter", { v: label }),
+        onRemove: () => removeChip(c.id),
+      };
+    }),
+    ...buildCommonChips(t, [], filters, patchFilters),
+  ];
+  const clearAllFilters = () =>
+    update({
+      brands: undefined,
+      cats: undefined,
+      subs: undefined,
+      category: undefined,
+      size: undefined,
+      condition: undefined,
+      city: undefined,
+      gender: undefined,
+      priceMin: undefined,
+      priceMax: undefined,
+    });
 
   return (
     <MobileShell>
@@ -562,31 +664,29 @@ function SearchPage() {
             )}
           </div>
 
+          {hasQuery && brandMatches.length > 0 && (
+            <BrandSuggestions items={brandMatches.slice(0, 3)} onPick={pickSuggestedBrand} />
+          )}
+
           {/* Gender tabs — Femra / Meshkuj / Fëmijë */}
           <GenderTabs value={genderTab} onChange={setGenderTab} />
 
-          {/* Selected chip tags */}
-          {catChips.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {catChips.map((c) => (
-                <span
-                  key={c.id}
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white"
-                  style={{ backgroundColor: CORAL }}
-                >
-                  {tCategory(c.label, t)}
-                  <button type="button" onClick={() => removeChip(c.id)} aria-label={t("search.remove_chip")}>
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
+          {/* Active filters — each chip removes only itself */}
+          <ActiveFilterChips chips={chips} onClearAll={clearAllFilters} className="mt-3" />
           {/* Tab bar — only visible when the user is actively searching */}
           {hasQuery && <TabBar tab={tab} setTab={setTab} />}
         </header>
 
-        {focused && !hasQuery ? (
+        {!hasQuery && (
+          <BrandShortcuts
+            brands={shortcutBrands}
+            selected={brands}
+            onToggle={(name) => applyBrands(toggleBrand(brands, name))}
+            onSeeAll={() => setShowBrandPicker(true)}
+          />
+        )}
+
+        {focused && !hasQuery && !showResults ? (
           <BrowseAndRecent
             recent={recent}
             onBrowseAll={() => navigate({ to: "/users" })}
@@ -601,6 +701,8 @@ function SearchPage() {
           <TabbedResults
             tab={tab}
             loading={loading}
+            refreshing={refreshing}
+            chips={chips}
             profileLoading={profileLoading}
             results={results}
             profiles={profileResults}
@@ -608,9 +710,9 @@ function SearchPage() {
             followingSet={followingSet}
             me={me}
             onToggleFollow={toggleFollow}
-            brands={brandResults}
+            brands={brandMatches}
             matchedCategories={matchedCategories}
-            onPickBrand={(b) => setQ(b)}
+            onPickBrand={pickSuggestedBrand}
             onPickCategory={pickCategoryCard}
           />
         ) : (
@@ -668,7 +770,20 @@ function SearchPage() {
         open={showFilters}
         onOpenChange={setShowFilters}
         filters={filters}
-        setFilters={setFilters}
+        brands={brands}
+        onPatch={patchFilters}
+        onClear={clearAllFilters}
+        onOpenBrands={() => setShowBrandPicker(true)}
+      />
+
+      <BrandPickerSheet
+        open={showBrandPicker}
+        onOpenChange={setShowBrandPicker}
+        brands={brandIndex}
+        value={brands}
+        onApply={applyBrands}
+        countKey={filterInput}
+        countResults={(draft) => countListings({ ...filterInput, brands: draft, brandIndex })}
       />
     </MobileShell>
   );
@@ -688,12 +803,101 @@ const EKSPLORE_ROWS: {
   { key: "hobi", label: "Hobi", Icon: Gamepad2 },
 ];
 
+function BrandSuggestions({
+  items,
+  onPick,
+}: {
+  items: BrandSuggestion[];
+  onPick: (s: BrandSuggestion) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <ul className="mt-2">
+      {items.map((s) => (
+        <li key={s.brand.key} style={{ borderBottom: "1px solid var(--brand-border)" }}>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onPick(s)}
+            className={`flex min-h-12 w-full items-center gap-3 rounded-lg px-1 text-left ${FOCUS_RING}`}
+          >
+            <Tag aria-hidden="true" className="h-[18px] w-[18px] shrink-0" style={{ color: MUTED }} />
+            <span className="min-w-0 flex-1 break-words text-[16px]" style={{ color: INK }}>
+              <span className="font-semibold">{s.brand.name}</span>
+              <span style={{ color: MUTED }}> · {t("search.brand_kind")}</span>
+            </span>
+            <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0" style={{ color: MUTED }} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BrandShortcuts({
+  brands,
+  selected,
+  onToggle,
+  onSeeAll,
+}: {
+  brands: BrandEntry[];
+  selected: string[];
+  onToggle: (name: string) => void;
+  onSeeAll: () => void;
+}) {
+  const { t } = useTranslation();
+  if (brands.length === 0) return null;
+  const selectedKeys = new Set(selected.map(brandKey));
+  return (
+    <section className="mt-4 px-5" aria-labelledby="search-brands-heading">
+      <div className="flex items-center justify-between gap-3">
+        <h2
+          id="search-brands-heading"
+          className="text-[22px] font-bold leading-tight"
+          style={{ color: INK }}
+        >
+          {t("search.brands_title")}
+        </h2>
+        <button
+          type="button"
+          onClick={onSeeAll}
+          className={`-mr-2 min-h-11 shrink-0 rounded-full px-2 text-[14px] font-medium ${FOCUS_RING}`}
+          style={{ color: MUTED }}
+        >
+          {t("search.brands_see_all")}
+        </button>
+      </div>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {brands.map((b) => {
+          const active = selectedKeys.has(b.key);
+          return (
+            <button
+              key={b.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onToggle(b.name)}
+              className={`min-h-11 max-w-full rounded-[13px] px-4 py-2 text-left text-[15px] font-semibold transition-colors ${FOCUS_RING}`}
+              style={{
+                backgroundColor: active ? CORAL : "var(--brand-surface)",
+                color: active ? "#ffffff" : INK,
+                border: `1px solid ${active ? CORAL : "var(--brand-border)"}`,
+              }}
+            >
+              <span className="break-words">{b.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function GenderTabs({
   value,
   onChange,
 }: {
-  value: "Femra" | "Meshkuj" | "Fëmijë" | null;
-  onChange: (v: "Femra" | "Meshkuj" | "Fëmijë" | null) => void;
+  value: GenderTab | null;
+  onChange: (v: GenderTab | null) => void;
 }) {
   const { t } = useTranslation();
   const tabs: ("Femra" | "Meshkuj" | "Fëmijë")[] = ["Femra", "Meshkuj", "Fëmijë"];
@@ -1024,6 +1228,8 @@ function BrowseAndRecent({
 function TabbedResults({
   tab,
   loading,
+  refreshing,
+  chips,
   profileLoading,
   results,
   profiles,
@@ -1038,6 +1244,8 @@ function TabbedResults({
 }: {
   tab: Tab;
   loading: boolean;
+  refreshing: boolean;
+  chips: FilterChip[];
   profileLoading: boolean;
   results: ListingView[];
   profiles: ProfileRow[];
@@ -1045,9 +1253,9 @@ function TabbedResults({
   followingSet: Set<string>;
   me: string | null;
   onToggleFollow: (id: string) => void;
-  brands: string[];
+  brands: BrandSuggestion[];
   matchedCategories: (typeof HOME_CATEGORIES)[number][];
-  onPickBrand: (b: string) => void;
+  onPickBrand: (b: BrandSuggestion) => void;
   onPickCategory: (key: string) => void;
 }) {
   const { t } = useTranslation();
@@ -1093,7 +1301,9 @@ function TabbedResults({
     return (
       <section className="mt-6 px-5">
         <p className="mb-3 text-xs" style={{ color: MUTED }}>
-          {t("search.brands_count").replace("{n}", String(brands.length))}
+          {brands.length === 1
+            ? t("search.brands_one", { n: 1 })
+            : t("search.brands_count", { n: brands.length })}
         </p>
         {brands.length === 0 ? (
           <div
@@ -1106,14 +1316,14 @@ function TabbedResults({
         ) : (
           <ul>
             {brands.map((b) => (
-              <li key={b} className="border-b" style={{ borderColor: DIVIDER }}>
+              <li key={b.brand.key} className="border-b" style={{ borderColor: DIVIDER }}>
                 <button
                   type="button"
                   onClick={() => onPickBrand(b)}
-                  className="w-full py-3 text-left text-[15px] font-medium"
+                  className="min-h-12 w-full py-3 text-left text-[16px] font-medium"
                   style={{ color: INK }}
                 >
-                  {b}
+                  {b.brand.name}
                 </button>
               </li>
             ))}
@@ -1199,7 +1409,7 @@ function TabbedResults({
           </div>
         </section>
       )}
-      <ResultsSection loading={loading} results={results} />
+      <ResultsSection loading={loading} refreshing={refreshing} results={results} chips={chips} />
     </>
   );
 }
@@ -1276,28 +1486,64 @@ function ProfileListRow({
   );
 }
 
-function ResultsSection({ loading, results }: { loading: boolean; results: ListingView[] }) {
+function ResultsSection({
+  loading,
+  refreshing,
+  results,
+  chips,
+}: {
+  loading: boolean;
+  refreshing: boolean;
+  results: ListingView[];
+  chips: FilterChip[];
+}) {
   const { t } = useTranslation();
+  const busy = loading || refreshing;
   return (
-    <section className="mt-6 px-5" aria-busy={loading}>
-      <p className="mb-3 text-xs" style={{ color: MUTED }} aria-live="polite">
-        {loading ? t("search.searching") : t("search.results_count").replace("{n}", String(results.length))}
-      </p>
-      {loading ? (
+    <section className="mt-6 px-5" aria-busy={busy}>
+      {(busy || results.length > 0) && (
+        <p className="mb-3 text-[13px]" style={{ color: MUTED }} aria-live="polite">
+          {busy
+            ? t("search.searching")
+            : results.length === 1
+              ? t("search.results_one", { n: 1 })
+              : t("search.results_count", { n: results.length })}
+        </p>
+      )}
+      {loading || (results.length === 0 && refreshing) ? (
         <div role="status" aria-live="polite" className="grid place-items-center py-10">
           <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin" style={{ color: MUTED }} />
           <span className="sr-only">{t("search.searching_sr")}</span>
         </div>
       ) : results.length === 0 ? (
-        <div
-          role="status"
-          className="rounded-2xl p-10 text-center text-sm"
-          style={{ backgroundColor: CARD, color: MUTED }}
-        >
-          {t("search.no_results")}
+        <div role="status" className="flex flex-col items-center px-2 py-6 text-center">
+          <p className="text-[17px] font-semibold" style={{ color: INK }}>
+            {t("search.no_results_title")}
+          </p>
+          <p className="mt-1.5 max-w-[300px] text-[14px] leading-normal" style={{ color: MUTED }}>
+            {t("search.no_results_hint")}
+          </p>
+          {chips.length > 0 && (
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {chips.slice(0, 2).map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={chip.onRemove}
+                  className={`min-h-11 rounded-full px-4 text-[14px] font-semibold ${FOCUS_RING}`}
+                  style={{ border: "1px solid var(--brand-border)", color: INK }}
+                >
+                  {chip.removeLabel}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div
+          className="grid grid-cols-2 gap-3 transition-opacity duration-150"
+          style={{ opacity: refreshing ? 0.6 : 1 }}
+        >
           {results.map((r, i) => (
             <CreamListingCard key={r.id} listing={r} eager={i < 4} />
           ))}
@@ -1352,16 +1598,35 @@ function FiltersSheet({
   open,
   onOpenChange,
   filters,
-  setFilters,
+  brands,
+  onPatch,
+  onClear,
+  onOpenBrands,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   filters: Filters;
-  setFilters: (f: Filters | ((p: Filters) => Filters)) => void;
+  brands: string[];
+  onPatch: (next: Filters) => void;
+  onClear: () => void;
+  onOpenBrands: () => void;
 }) {
   const { t } = useTranslation();
   const { cities } = useCities();
   const cityNames = cities.map((c) => c.name);
+  // Typed fields keep their own text so typing never waits for the URL.
+  const [typed, setTyped] = useState({ size: "", priceMin: "", priceMax: "" });
+  useEffect(() => {
+    setTyped({
+      size: filters.size ?? "",
+      priceMin: filters.priceMin ?? "",
+      priceMax: filters.priceMax ?? "",
+    });
+  }, [open, filters.size, filters.priceMin, filters.priceMax]);
+  const type = (key: "size" | "priceMin" | "priceMax", value: string) => {
+    setTyped((p) => ({ ...p, [key]: value }));
+    onPatch({ [key]: value });
+  };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -1390,29 +1655,46 @@ function FiltersSheet({
           <SheetTitle style={{ color: INK }}>{t("search.filters_title")}</SheetTitle>
         </div>
         <div className="mt-4 space-y-5">
+          <div>
+            <Label style={{ color: INK }}>{t("search.filter_brand")}</Label>
+            <button
+              type="button"
+              onClick={onOpenBrands}
+              className={`mt-2 flex min-h-12 w-full items-center gap-3 rounded-[14px] px-4 text-left ${FOCUS_RING}`}
+              style={{ border: "1px solid var(--brand-border)", backgroundColor: CARD }}
+            >
+              <span
+                className="min-w-0 flex-1 break-words text-[15px]"
+                style={{ color: brands.length > 0 ? INK : MUTED, fontWeight: brands.length > 0 ? 600 : 400 }}
+              >
+                {brands.length > 0 ? brands.join(", ") : t("search.filter_brand_any")}
+              </span>
+              <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0" style={{ color: MUTED }} />
+            </button>
+          </div>
           <FilterChips
 label={t("search.filter_condition")}
             value={filters.condition}
-            onChange={(v) => setFilters((p) => ({ ...p, condition: v }))}
+            onChange={(v) => onPatch({ condition: v })}
             options={[...CONDITIONS]}
           />
           <FilterChips
 label={t("search.filter_city")}
             value={filters.city}
-            onChange={(v) => setFilters((p) => ({ ...p, city: v }))}
+            onChange={(v) => onPatch({ city: v })}
             options={cityNames}
           />
           <FilterChips
 label={t("search.filter_gender")}
             value={filters.gender}
-            onChange={(v) => setFilters((p) => ({ ...p, gender: v }))}
+            onChange={(v) => onPatch({ gender: v })}
             options={[...GENDERS]}
           />
           <div>
             <Label style={{ color: INK }}>{t("search.filter_size")}</Label>
             <Input
-              value={filters.size ?? ""}
-              onChange={(e) => setFilters((p) => ({ ...p, size: e.target.value }))}
+              value={typed.size}
+              onChange={(e) => type("size", e.target.value)}
               placeholder={t("search.filter_size_ph")}
               className="mt-1 border-0"
               style={{ backgroundColor: CARD, color: INK }}
@@ -1423,8 +1705,8 @@ label={t("search.filter_gender")}
               <Label style={{ color: INK }}>{t("search.filter_price_min")}</Label>
               <Input
                 type="number"
-                value={filters.priceMin ?? ""}
-                onChange={(e) => setFilters((p) => ({ ...p, priceMin: e.target.value }))}
+                value={typed.priceMin}
+                onChange={(e) => type("priceMin", e.target.value)}
                 className="mt-1 border-0"
                 style={{ backgroundColor: CARD, color: INK }}
               />
@@ -1433,16 +1715,16 @@ label={t("search.filter_gender")}
               <Label style={{ color: INK }}>{t("search.filter_price_max")}</Label>
               <Input
                 type="number"
-                value={filters.priceMax ?? ""}
-                onChange={(e) => setFilters((p) => ({ ...p, priceMax: e.target.value }))}
+                value={typed.priceMax}
+                onChange={(e) => type("priceMax", e.target.value)}
                 className="mt-1 border-0"
                 style={{ backgroundColor: CARD, color: INK }}
               />
             </div>
           </div>
-          <div className="flex gap-2 pt-2">
+          <div className="flex gap-2 pt-2 pb-24">
             <button
-              onClick={() => setFilters({})}
+              onClick={onClear}
               className="flex-1 rounded-full py-3 text-sm font-medium"
               style={{ backgroundColor: CARD, color: INK }}
             >
