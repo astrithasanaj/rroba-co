@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { ArrowRight, Bell, ChevronRight, UserPlus } from "lucide-react";
+import { ArrowRight, Bell, ChevronRight, Search, UserPlus } from "lucide-react";
 import catMode from "@/assets/cat-mode.jpg";
 import catOutdoor from "@/assets/cat-outdoor.jpg";
 import catInterior from "@/assets/cat-interior.jpg";
@@ -21,6 +21,7 @@ import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { HOME_CATEGORIES } from "@/lib/categories";
 import { hydrateListings, type ListingRow, type ListingView } from "@/lib/listings";
 import { isGenderSpecificCategory, GENDER_SPECIFIC_CATEGORIES } from "@/lib/category-taxonomy";
+import { requestSearchFocus } from "@/lib/search-focus";
 import { useTranslation } from "@/i18n";
 import { tCategory } from "@/i18n/tCategory";
 
@@ -433,6 +434,33 @@ function HomePage() {
             </div>
           </div>
         </header>
+
+        {/* Search shortcut — opens the existing search page ready for typing. */}
+        <div className="-mt-1 px-5">
+          <Link
+            to="/search"
+            onClick={requestSearchFocus}
+            className="flex w-full items-center rounded-full font-sans"
+            style={{
+              height: 46,
+              gap: 10,
+              paddingInline: 16,
+              backgroundColor: "var(--home-sand)",
+              border: "1px solid var(--home-line)",
+              borderRadius: 23,
+              color: "var(--brand-ink-muted)",
+              // 16px, easing to 15px on the narrowest phones so the longer
+              // English line fits without being cut off.
+              fontSize: "clamp(15px, 4.05vw, 16px)",
+              fontWeight: 400,
+              letterSpacing: "-0.01em",
+              lineHeight: 1.2,
+            }}
+          >
+            <Search aria-hidden="true" size={20} strokeWidth={2} className="shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{t("search.search_placeholder")}</span>
+          </Link>
+        </div>
 
         <div key={tab} className="animate-fade-in" style={{ animationDuration: "150ms" }}>
           {tab === "for-you" ? (
