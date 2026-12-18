@@ -181,7 +181,7 @@ export const en: TranslationSchema = {
 
 search: {
     title: "Explore",
-    search_placeholder: "Search clothing, brands, or categories",
+    search_placeholder: "Search clothing, brands or categories",
     search_aria: "Search",
     clear_search: "Clear search",
     remove_chip: "Remove",

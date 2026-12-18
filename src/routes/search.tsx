@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
-import { takeSearchFocus } from "@/lib/search-focus";
 const CAT_LABEL_TO_KEY: Record<string, string> = {
   "Modë & aksesorë": "categories.mode",
   "Fëmijë & bebe": "categories.femije",
@@ -266,10 +265,6 @@ function SearchPage() {
 
   const [recent, setRecent] = useState<string[]>(() => loadRecent());
   const inputRef = useRef<HTMLInputElement>(null);
-  // Opened from the Home search bar: start with the cursor in the field.
-  useEffect(() => {
-    takeSearchFocus(inputRef.current);
-  }, []);
   const [me, setMe] = useState<string | null>(null);
   const [profileResults, setProfileResults] = useState<ProfileRow[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
