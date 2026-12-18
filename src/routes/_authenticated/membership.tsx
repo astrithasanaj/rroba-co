@@ -123,11 +123,9 @@ function MembershipPage() {
             style={{
               width: 44,
               height: 44,
-              backgroundColor: CARD,
-              border: `1px solid ${DIVIDER}`,
             }}
           >
-            <ChevronLeft size={22} aria-hidden="true" style={{ color: INK }} />
+            <ChevronLeft size={24} aria-hidden="true" style={{ color: INK }} />
           </button>
           <h1
             className="flex-1 px-3 text-center font-display italic"
@@ -161,12 +159,10 @@ function MembershipPage() {
                 }}
               >
                 <p
-                  className="uppercase"
                   style={{
                     color: MUTED,
                     fontSize: 11,
                     fontWeight: 700,
-                    letterSpacing: 1,
                   }}
                 >
                   {t("membership_page.your_plan")}
@@ -182,7 +178,6 @@ function MembershipPage() {
                       color: ROSE,
                       fontSize: 12,
                       fontWeight: 700,
-                      letterSpacing: 0.5,
                     }}
                   >
                     {t("membership_page.active")}
@@ -226,12 +221,10 @@ function MembershipPage() {
             )}
 
             <h2
-              className="uppercase"
               style={{
                 color: MUTED,
                 fontSize: 11,
                 fontWeight: 700,
-                letterSpacing: 1,
                 padding: "4px 4px 12px",
               }}
             >
@@ -255,12 +248,10 @@ function MembershipPage() {
                 >
                   <div className="flex items-center justify-between">
                     <p
-                      className="uppercase"
                       style={{
                         color: MUTED,
                         fontSize: 11,
                         fontWeight: 700,
-                        letterSpacing: 1,
                       }}
                     >
                       {label}
@@ -271,7 +262,6 @@ function MembershipPage() {
                           color: ROSE,
                           fontSize: 11,
                           fontWeight: 700,
-                          letterSpacing: 0.5,
                         }}
                       >
                         {t("membership_page.active")}

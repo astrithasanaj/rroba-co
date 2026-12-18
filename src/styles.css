@@ -46,9 +46,9 @@
 :root {
   --radius: 1rem;
   --type-display-size: 40px;
-  --type-page-size: 28px;
-  --type-section-size: 24px;
-  --type-product-size: 16px;
+  --type-page-size: 24px;
+  --type-section-size: 19px;
+  --type-product-size: 15px;
   --type-ui-size: 16px;
   --type-button-size: 15px;
   --type-meta-size: 13px;
@@ -210,7 +210,7 @@ input::placeholder, textarea::placeholder {
   pointer-events: auto !important;
 }
 
-/* Home's floating bar: frosted white, solid white where blur is unavailable. */
+/* The floating bottom bar: frosted white, solid white where blur is unavailable. */
 .bottom-nav--glass {
   background: color-mix(in srgb, var(--background) 68%, transparent);
   border: 1px solid color-mix(in srgb, var(--background) 60%, transparent);
@@ -345,17 +345,31 @@ h2:not(.type-page-title), h3:not(.type-editorial) {
   letter-spacing: 0 !important;
 }
 
-.type-editorial {
-  font-family: var(--font-display) !important;
+/* Serif italic is for the Rroba mark only; headings and figures are sans. */
+.type-editorial,
+.font-display:not(.type-brand) {
+  font-family: var(--font-sans) !important;
+  font-style: normal !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+}
+.type-editorial { font-size: var(--type-section-size) !important; }
+h2.font-display:not(.type-brand), h3.font-display:not(.type-brand) {
   font-size: var(--type-section-size) !important;
-  font-weight: 400 !important;
-  line-height: 1.15 !important;
+}
+
+.type-product {
+  font-family: var(--font-sans) !important;
+  font-size: var(--type-product-size) !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
   letter-spacing: 0 !important;
 }
 
-.type-product, .type-profile-handle {
+.type-profile-handle {
   font-family: var(--font-sans) !important;
-  font-size: var(--type-product-size) !important;
+  font-size: 16px !important;
   font-weight: 600 !important;
   line-height: 1.4 !important;
   letter-spacing: 0 !important;

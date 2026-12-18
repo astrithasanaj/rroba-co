@@ -40,11 +40,9 @@ function PremiumPage() {
             style={{
               width: 44,
               height: 44,
-              backgroundColor: CARD,
-              border: `1px solid ${DIVIDER}`,
             }}
           >
-            <ChevronLeft size={22} aria-hidden="true" style={{ color: INK }} />
+            <ChevronLeft size={24} aria-hidden="true" style={{ color: INK }} />
           </button>
           <h1
             className="flex-1 px-3 text-center font-display italic"
@@ -71,12 +69,10 @@ function PremiumPage() {
               }}
             >
               <p
-                className="uppercase"
                 style={{
                   color: MUTED,
                   fontSize: 11,
                   fontWeight: 700,
-                  letterSpacing: 1,
                 }}
               >
                 {label}

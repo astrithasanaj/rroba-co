@@ -119,9 +119,8 @@ export function BrandPickerSheet({
               onClick={() => onOpenChange(false)}
               aria-label={t("common.back")}
               className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS}`}
-              style={{ border: `1px solid ${BORDER}` }}
             >
-              <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" style={{ color: INK }} />
+              <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" style={{ color: INK }} />
             </button>
             <SheetTitle className="min-w-0 flex-1 text-[22px] font-bold leading-tight" style={{ color: INK }}>
               {t("search.brands_title")}

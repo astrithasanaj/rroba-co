@@ -84,13 +84,9 @@ function TopBar({
           className="grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] focus:outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_35%,transparent)]"
           style={{
             color: DARK,
-            backgroundColor: "rgba(255,255,255,0.7)",
-            border: `1px solid ${DIVIDER}`,
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
           }}
         >
-          <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" />
+          <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" />
         </button>
       ) : (
         <div className="h-11 w-11" />

@@ -14,7 +14,7 @@ export function OfferCard({
   return (
     <div className="flex items-center justify-between rounded-2xl border border-border bg-card p-4">
       <div>
-        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Ofertë
         </p>
         <p className="font-display text-2xl">€{amount}</p>

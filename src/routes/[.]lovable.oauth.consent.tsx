@@ -132,7 +132,7 @@ function Consent() {
             disabled={busy}
             onClick={() => decide(true)}
             style={{
-              background: INK,
+              background: "var(--primary)",
               color: "#fff",
               height: 52,
               borderRadius: 14,

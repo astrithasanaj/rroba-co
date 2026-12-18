@@ -441,11 +441,10 @@ function EditListingPage() {
               onClick={handleCancel}
               aria-label="Kthehu"
               className={`grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS_CLASS}`}
-              style={{ background: CARD, border: `1px solid ${DIVIDER}` }}
             >
               <ChevronLeft
-                size={18}
-                strokeWidth={2}
+                size={24}
+                strokeWidth={1.8}
                 aria-hidden="true"
                 style={{ color: "var(--brand-ink)" }}
               />
@@ -872,11 +871,10 @@ function EditListingPage() {
                 onClick={() => setCatSheet(null)}
                 aria-label="Kthehu"
                 className={`grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS_CLASS}`}
-                style={{ background: CARD, border: `1px solid ${DIVIDER}` }}
               >
                 <ChevronLeft
-                  size={18}
-                  strokeWidth={2}
+                  size={24}
+                  strokeWidth={1.8}
                   aria-hidden="true"
                   style={{ color: "var(--brand-ink)" }}
                 />
@@ -1013,7 +1011,7 @@ function Label({
   return (
     <label
       htmlFor={htmlFor}
-      className={`mb-2 mt-5 block text-[11px] font-semibold uppercase tracking-[0.15em] ${className}`}
+      className={`mb-2 mt-5 block text-[11px] font-semibold ${className}`}
       style={{ color: MUTED }}
     >
       {children}

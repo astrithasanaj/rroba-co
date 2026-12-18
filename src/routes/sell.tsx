@@ -569,14 +569,10 @@ function TopHeader({
             onClick={onBack}
             aria-label="Kthehu"
             className={`grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-90 ${FOCUS_CLASS}`}
-            style={{
-              background: CARD,
-              border: `1px solid ${DIVIDER}`,
-            }}
           >
             <ChevronLeft
-              size={18}
-              strokeWidth={2}
+              size={24}
+              strokeWidth={1.8}
               aria-hidden="true"
               style={{ color: "var(--brand-ink)" }}
             />
@@ -592,7 +588,7 @@ function TopHeader({
             type="button"
             onClick={onRight}
             className={`min-h-11 rounded-full px-4 text-xs font-semibold ${FOCUS_CLASS}`}
-            style={{ background: INK, color: OVERLAY_GLYPH }}
+            style={{ background: "var(--primary)", color: OVERLAY_GLYPH }}
           >
             {rightLabel}
           </button>
@@ -692,8 +688,8 @@ function MediaCategoryStep({
 
         {/* Heading */}
         <h2
-          className="mt-7 text-[26px] font-bold italic leading-tight"
-          style={{ color: INK, fontFamily: "ui-serif, Georgia, 'Times New Roman', serif" }}
+          className="mt-7 leading-tight"
+          style={{ color: INK }}
         >
           Çfarë po shet?
         </h2>
@@ -1081,7 +1077,7 @@ function FormStep({
             <div ref={sizeRef} className="mt-7">
               <label
                 htmlFor="sell-size-trigger"
-                className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.15em]"
+                className="mb-2 block text-[11px] font-semibold"
                 style={{ color: MUTED }}
               >
                 Madhësia
@@ -1359,7 +1355,7 @@ function Label({
   return (
     <label
       htmlFor={htmlFor}
-      className={`mb-2 block text-[11px] font-semibold uppercase tracking-[0.15em] ${className}`}
+      className={`mb-2 block text-[11px] font-semibold ${className}`}
       style={{ color: MUTED }}
     >
       {children}

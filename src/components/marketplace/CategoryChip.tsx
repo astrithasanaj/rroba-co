@@ -13,7 +13,7 @@ export function CategoryChip({
       onClick={onClick}
       className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
         active
-          ? "border-foreground bg-foreground text-background"
+          ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-background text-foreground/80 hover:bg-secondary"
       }`}
     >

@@ -195,13 +195,9 @@ function PromotePage() {
             style={{
               width: 36,
               height: 36,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+            <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
           </button>
           <h1
             className="flex-1 px-3 text-center font-display text-[22px] italic"
@@ -331,10 +327,9 @@ function PromoCard({
           onClick={onUseMembership}
           className="mt-4 flex w-full items-center justify-between px-4 py-3 text-left"
           style={{
-            backgroundColor: INK,
+            backgroundColor: "var(--primary)",
             color: "#ffffff",
             borderRadius: 12,
-            border: `2px solid ${CORAL}`,
           }}
         >
           <div>
@@ -349,7 +344,7 @@ function PromoCard({
 
       <p
         className="mt-4 text-[11px]"
-        style={{ color: MUTED, letterSpacing: 0.6, fontWeight: 700 }}
+        style={{ color: MUTED, fontWeight: 700 }}
       >
         {canUseMembership ? "OSE BLI MË SHUMË" : "BLI KREDITE"}
       </p>
@@ -381,7 +376,6 @@ function PromoCard({
                     fontWeight: 800,
                     padding: "2px 5px",
                     borderRadius: 999,
-                    letterSpacing: 0.3,
                     lineHeight: 1,
                   }}
                 >
@@ -503,7 +497,7 @@ function PaySheet({
           alignItems: "center",
           gap: 12,
           padding: "14px 16px 12px",
-          background: "#111111",
+          background: "var(--background)",
           flexShrink: 0,
         }}
       >
@@ -514,9 +508,9 @@ function PaySheet({
           aria-label="Kthehu"
           className="transition-transform duration-150 active:scale-90"
           style={{
-            width: 36,
-            height: 36,
-            background: "rgba(255,255,255,0.12)",
+            width: 44,
+            height: 44,
+            background: "transparent",
             border: "none",
             borderRadius: "50%",
             display: "flex",
@@ -526,9 +520,9 @@ function PaySheet({
             flexShrink: 0,
           }}
         >
-          <ChevronLeft size={22} color="#ffffff" strokeWidth={2} />
+          <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
         </button>
-        <span style={{ fontSize: 16, fontWeight: 600, color: "#ffffff" }}>
+        <span style={{ fontSize: 16, fontWeight: 600, color: "var(--brand-ink)" }}>
           Bli {p.label}
         </span>
       </div>
@@ -625,7 +619,7 @@ function PaySheet({
           disabled={!method || submitting}
           className="mt-5 grid w-full place-items-center disabled:opacity-50"
           style={{
-            backgroundColor: INK,
+            backgroundColor: "var(--primary)",
             color: "#ffffff",
             height: 52,
             borderRadius: 14,

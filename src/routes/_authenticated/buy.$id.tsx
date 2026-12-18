@@ -166,13 +166,9 @@ function BuyPage() {
             style={{
               width: 36,
               height: 36,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+            <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
           </button>
           <h1 className="text-base font-bold" style={{ color: TEXT }}>Bli</h1>
           {seller ? (
@@ -362,9 +358,9 @@ function BuyPage() {
               onClick={() => setOfferOpen(false)}
               aria-label="Kthehu"
               className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
-              style={{ width: 36, height: 36, backgroundColor: "rgba(255,255,255,0.7)", border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)", backdropFilter: "blur(8px)" }}
+              style={{ width: 44, height: 44 }}
             >
-              <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+              <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
             </button>
             <h3 className="text-base font-bold" style={{ color: TEXT }}>Propozim çmimi</h3>
           </div>
@@ -405,9 +401,9 @@ function BuyPage() {
               onClick={() => setConfirmOpen(false)}
               aria-label="Kthehu"
               className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
-              style={{ width: 36, height: 36, backgroundColor: "rgba(255,255,255,0.7)", border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)", backdropFilter: "blur(8px)" }}
+              style={{ width: 44, height: 44 }}
             >
-              <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+              <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
             </button>
             <h3 className="text-base font-bold" style={{ color: TEXT }}>Konfirmo blerjen</h3>
           </div>

@@ -9,6 +9,7 @@ import {
   PackageSearch,
   LayoutGrid,
 } from "lucide-react";
+import { ListingCard } from "@/components/marketplace/ListingCard";
 import { MobileShell } from "@/components/marketplace/MobileShell";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -202,22 +203,15 @@ function CategoryResultsPage() {
   return (
     <MobileShell>
       <div style={{ backgroundColor: BG, minHeight: "100vh" }} className="pb-32">
-        <header className="relative flex items-center justify-center px-5 pt-6 pb-3">
+        <header className="relative flex min-h-[52px] items-center justify-center px-5 pt-2 pb-1">
           <button
             type="button"
             onClick={backTo}
             aria-label={t("common.back")}
-            className="absolute left-5 top-6 grid place-items-center rounded-full transition-transform duration-150 active:scale-[0.97]"
-            style={{
-              width: 44,
-              height: 44,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
-            }}
+            className="absolute left-2 top-2 grid place-items-center rounded-full transition-transform duration-150 active:scale-[0.97]"
+            style={{ width: 44, height: 44 }}
           >
-            <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} />
+            <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
           </button>
           <h1
             className="px-12 text-center text-[15px] font-bold leading-tight"
@@ -290,7 +284,7 @@ function CategoryResultsPage() {
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="-mx-2.5 grid grid-cols-2 gap-x-1.5 gap-y-3.5">
               {results.map((r, i) => (
                 <ResultCard key={r.id} listing={r} eager={i < 4} />
               ))}
@@ -302,7 +296,7 @@ function CategoryResultsPage() {
           type="button"
           onClick={() => setShowFilters(true)}
           className="fixed bottom-28 left-1/2 z-40 flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full px-5 py-3 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2"
-          style={{ backgroundColor: INK, color: "var(--brand-surface)" }}
+          style={{ backgroundColor: "var(--primary)", color: "var(--brand-surface)" }}
         >
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
           <span className="text-sm font-semibold">{t("common.filter")}</span>
@@ -360,50 +354,11 @@ function ResultCard({ listing, eager = false }: { listing: ListingView; eager?: 
   }, [listing.created_at]);
 
   return (
-    <Link to="/product/$id" params={{ id: listing.id }} className="group block">
-      <div
-        className="relative aspect-[4/5] overflow-hidden rounded-2xl"
-        style={{ backgroundColor: CARD }}
-      >
-        {listing.coverUrl && (
-          <img
-            src={listing.coverUrl}
-            alt={listing.title}
-            loading={eager ? "eager" : "lazy"}
-            fetchPriority={eager ? "high" : "auto"}
-            decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-        )}
-        {isNew && (
-          <span
-            className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold"
-            style={{ backgroundColor: INK, color: "var(--brand-surface)" }}
-          >
-            {t("category.new_badge")}
-          </span>
-        )}
-        
-      </div>
-      <div className="mt-2 px-0.5">
-        <div className="flex items-start justify-between gap-2">
-          <p className="line-clamp-1 text-sm font-medium" style={{ color: INK }}>
-            {listing.title}
-          </p>
-          <p className="shrink-0 text-sm font-semibold" style={{ color: INK }}>
-            €{listing.price}
-          </p>
-        </div>
-        <p className="mt-0.5 text-xs" style={{ color: MUTED }}>
-          {(listing.brand || "—") + " · " + (listing.size || "—")}
-        </p>
-        {listing.city && (
-          <p className="text-xs" style={{ color: MUTED }}>
-            {listing.city}
-          </p>
-        )}
-      </div>
-    </Link>
+    <ListingCard
+      listing={listing}
+      eager={eager}
+      {...(isNew ? { badge: t("category.new_badge") } : {})}
+    />
   );
 }
 
@@ -455,12 +410,9 @@ function FiltersSheet({
             style={{
               width: 44,
               height: 44,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} />
+            <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
           </button>
           <SheetTitle style={{ color: INK }}>{t("search.filters_title")}</SheetTitle>
         </div>
@@ -537,7 +489,7 @@ function FiltersSheet({
             <button
               onClick={() => onOpenChange(false)}
               className="flex-1 rounded-full py-3 text-sm font-semibold"
-              style={{ backgroundColor: INK, color: "var(--brand-surface)" }}
+              style={{ backgroundColor: "var(--primary)", color: "var(--brand-surface)" }}
             >
               {t("common.apply")}
             </button>

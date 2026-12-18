@@ -43,6 +43,7 @@ function tCategory(label: string, translate: (k: string) => string): string {
   return out === key ? label : out;
 }
 
+import { ListingCard } from "@/components/marketplace/ListingCard";
 import { MobileShell } from "@/components/marketplace/MobileShell";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUserId } from "@/hooks/useCurrentUser";
@@ -98,8 +99,6 @@ const INK = "var(--brand-ink)";
 const MUTED = "var(--brand-ink-secondary)";
 const DIVIDER = "var(--brand-border)";
 const CORAL = "var(--brand-rose)";
-const GLASS_BG = "rgba(255,255,255,0.7)";
-const GLASS_BORDER = "color-mix(in srgb, var(--brand-border) 80%, transparent)";
 const FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-[color:var(--brand-surface)]";
 
@@ -602,30 +601,24 @@ function SearchPage() {
   return (
     <MobileShell>
       <div style={{ backgroundColor: BG, minHeight: "100vh" }} className="pb-32">
-        <header className="px-5 pt-10">
-          <div className="flex items-center gap-3">
+        <header className="px-5 pt-2">
+          <div className="-ml-3 flex h-[52px] items-center gap-0.5">
             <button
               type="button"
               onClick={() => window.history.back()}
               aria-label={t("common.back")}
               className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS_RING}`}
-              style={{
-                backgroundColor: GLASS_BG,
-                border: `1px solid ${GLASS_BORDER}`,
-                backdropFilter: "blur(8px)",
-                WebkitBackdropFilter: "blur(8px)",
-              }}
             >
-              <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" style={{ color: INK }} />
+              <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" style={{ color: INK }} />
             </button>
-            <h1 className="text-[32px] font-bold leading-none tracking-tight" style={{ color: INK }}>
+            <h1 className="leading-none" style={{ color: INK }}>
               {t("search.title")}
             </h1>
           </div>
 
           <div
-            className="mt-5 flex h-[52px] items-center gap-3 rounded-full px-5"
-            style={{ backgroundColor: CARD, border: "1px solid var(--brand-border)" }}
+            className="mt-1 flex h-[46px] items-center gap-2.5 rounded-full px-4"
+            style={{ backgroundColor: "var(--brand-rose-soft)" }}
             onClick={() => inputRef.current?.focus()}
           >
             <SearchIcon aria-hidden="true" className="h-5 w-5 shrink-0" style={{ color: MUTED }} />
@@ -732,7 +725,7 @@ function SearchPage() {
             type="button"
             onClick={() => setShowFilters(true)}
             className="fixed bottom-28 left-1/2 z-40 flex min-h-11 -translate-x-1/2 items-center gap-2 rounded-full px-5 py-3 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2"
-            style={{ backgroundColor: INK, color: "var(--brand-surface)" }}
+            style={{ backgroundColor: "var(--primary)", color: "var(--brand-surface)" }}
           >
             <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
             <span className="text-sm font-semibold">{t("search.filter_button")}</span>
@@ -853,7 +846,7 @@ function BrandShortcuts({
       <div className="flex items-center justify-between gap-3">
         <h2
           id="search-brands-heading"
-          className="text-[22px] font-bold leading-tight"
+          className="leading-tight"
           style={{ color: INK }}
         >
           {t("search.brands_title")}
@@ -876,10 +869,14 @@ function BrandShortcuts({
               type="button"
               aria-pressed={active}
               onClick={() => onToggle(b.name)}
-              className={`min-h-11 max-w-full rounded-[13px] px-4 py-2 text-left text-[15px] font-semibold transition-colors ${FOCUS_RING}`}
+              className={`min-h-11 max-w-full rounded-[12px] px-4 py-2 text-left transition-colors ${FOCUS_RING}`}
               style={{
-                backgroundColor: active ? CORAL : "var(--brand-surface)",
-                color: active ? "#ffffff" : INK,
+                fontSize: 15,
+                fontWeight: 500,
+                backgroundColor: active
+                  ? "color-mix(in srgb, var(--brand-rose) 10%, var(--brand-surface))"
+                  : "var(--brand-surface)",
+                color: active ? CORAL : INK,
                 border: `1px solid ${active ? CORAL : "var(--brand-border)"}`,
               }}
             >
@@ -917,9 +914,10 @@ function GenderTabs({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(active ? null : g)}
-            className="relative pb-3 pt-1 text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] rounded-sm"
+            className="relative min-h-11 pb-2.5 pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] rounded-sm"
             style={{
-              color: active ? INK : MUTED,
+              color: active ? CORAL : MUTED,
+              fontSize: 16,
               fontWeight: active ? 600 : 500,
             }}
           >
@@ -983,11 +981,11 @@ function EksploreList({
                   width: 40,
                   height: 40,
                   borderRadius: "50%",
-                  background: "var(--brand-ink)",
+                  background: "var(--brand-rose-soft)",
                   flexShrink: 0,
                 }}
               >
-                <Icon size={18} strokeWidth={1.7} style={{ color: "var(--brand-coral)" }} />
+                <Icon size={20} strokeWidth={1.7} style={{ color: "var(--brand-coral)" }} />
               </span>
               <span className="flex-1 text-[15px] font-medium" style={{ color: INK }}>
                 {tCategory(label, t)}
@@ -1016,11 +1014,11 @@ function EksploreList({
                   width: 40,
                   height: 40,
                   borderRadius: "50%",
-                  background: "var(--brand-ink)",
+                  background: "var(--brand-rose-soft)",
                   flexShrink: 0,
                 }}
               >
-                <Icon size={18} strokeWidth={1.7} style={{ color: "var(--brand-coral)" }} />
+                <Icon size={20} strokeWidth={1.7} style={{ color: "var(--brand-coral)" }} />
               </span>
               <span className="flex-1 text-[15px] font-medium" style={{ color: INK }}>
                 {tCategory(label, t)}
@@ -1044,13 +1042,13 @@ function EksploreList({
                 width: 40,
                 height: 40,
                 borderRadius: "50%",
-                background: "var(--brand-ink)",
+                background: "var(--brand-rose-soft)",
                 flexShrink: 0,
               }}
             >
               <LayoutGrid
                 aria-hidden="true"
-                size={18}
+                size={20}
                 strokeWidth={1.7}
                 style={{ color: "var(--brand-coral)" }}
               />
@@ -1165,8 +1163,10 @@ aria-label={t("search.filter_results_aria")}
             onClick={() => setTab(it.key)}
             className="rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)]"
             style={{
-              backgroundColor: active ? INK : CARD,
-              color: active ? "var(--brand-surface)" : INK,
+              backgroundColor: active
+                ? "color-mix(in srgb, var(--brand-rose) 12%, var(--brand-surface))"
+                : "var(--brand-rose-soft)",
+              color: active ? CORAL : INK,
             }}
           >
             {it.label}
@@ -1541,56 +1541,15 @@ function ResultsSection({
         </div>
       ) : (
         <div
-          className="grid grid-cols-2 gap-3 transition-opacity duration-150"
+          className="-mx-2.5 grid grid-cols-2 gap-x-1.5 gap-y-3.5 transition-opacity duration-150"
           style={{ opacity: refreshing ? 0.6 : 1 }}
         >
           {results.map((r, i) => (
-            <CreamListingCard key={r.id} listing={r} eager={i < 4} />
+            <ListingCard key={r.id} listing={r} eager={i < 4} />
           ))}
         </div>
       )}
     </section>
-  );
-}
-
-function CreamListingCard({ listing, eager = false }: { listing: ListingView; eager?: boolean }) {
-  return (
-    <Link to="/product/$id" params={{ id: listing.id }} className="group block">
-      <div
-        className="relative aspect-[3/4] overflow-hidden rounded-2xl"
-        style={{ backgroundColor: CARD }}
-      >
-        {listing.coverUrl && (
-          <img
-            src={listing.coverUrl}
-            alt={listing.title}
-            loading={eager ? "eager" : "lazy"}
-            fetchPriority={eager ? "high" : "auto"}
-            decoding="async"
-            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-          />
-        )}
-        
-      </div>
-      <div className="mt-2 px-0.5">
-        <div className="flex items-start justify-between gap-2">
-          <p className="line-clamp-1 text-sm font-medium" style={{ color: INK }}>
-            {listing.title}
-          </p>
-          <p className="shrink-0 text-sm font-semibold" style={{ color: INK }}>
-            €{listing.price}
-          </p>
-        </div>
-        <p className="mt-0.5 text-xs" style={{ color: MUTED }}>
-          {(listing.brand || listing.category) + " · " + listing.size}
-        </p>
-        {listing.city && (
-          <p className="text-xs" style={{ color: MUTED }}>
-            {listing.city}
-          </p>
-        )}
-      </div>
-    </Link>
   );
 }
 
@@ -1645,12 +1604,9 @@ function FiltersSheet({
             style={{
               width: 44,
               height: 44,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} />
+            <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
           </button>
           <SheetTitle style={{ color: INK }}>{t("search.filters_title")}</SheetTitle>
         </div>
@@ -1733,7 +1689,7 @@ label={t("search.filter_gender")}
             <button
               onClick={() => onOpenChange(false)}
               className="flex-1 rounded-full py-3 text-sm font-semibold"
-              style={{ backgroundColor: INK, color: "var(--brand-surface)" }}
+              style={{ backgroundColor: "var(--primary)", color: "var(--brand-surface)" }}
             >
               {t("search.apply")}
             </button>

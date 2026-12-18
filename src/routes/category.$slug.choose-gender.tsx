@@ -77,13 +77,9 @@ function GenderSelectPage() {
             style={{
               width: 44,
               height: 44,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} />
+            <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
           </button>
           <h1 className="text-[17px] font-bold" style={{ color: INK }}>
             {tCategory(def.label, t)}

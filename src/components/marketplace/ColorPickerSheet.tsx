@@ -80,7 +80,7 @@ export function ColorPickerSheet({
       <div
         className="shrink-0"
         style={{
-          background: "var(--brand-ink)",
+          background: "var(--background)",
           paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)",
           paddingBottom: 12,
           paddingLeft: 16,
@@ -96,15 +96,15 @@ export function ColorPickerSheet({
           aria-label="Kthehu"
           className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
           style={{
-            width: 36,
-            height: 36,
-            backgroundColor: "rgba(255,255,255,0.12)",
+            width: 44,
+            height: 44,
+            backgroundColor: "transparent",
           }}
         >
-          <ChevronLeft size={22} color="#ffffff" strokeWidth={2} />
+          <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
         </button>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <h2 className="text-base font-medium" style={{ color: "#ffffff" }}>
+          <h2 className="text-base font-medium" style={{ color: "var(--brand-ink)" }}>
             Zgjedh ngjyrën
           </h2>
           <p className="text-xs" style={{ color: "rgba(255,255,255,0.7)" }}>

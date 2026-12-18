@@ -92,7 +92,6 @@ function Stat({
           fontWeight: 400,
           color: MUTED,
           marginTop: 2,
-          letterSpacing: "0.2px",
         }}
       >
         {label}
@@ -321,7 +320,6 @@ function UserProfile() {
                 height: 44,
                 borderRadius: "9999px",
                 backgroundColor: "rgba(255,255,255,0.7)",
-                border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
               }}
               aria-hidden="true"
             />
@@ -438,15 +436,11 @@ function UserProfile() {
             style={{
               width: 44,
               height: 44,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} aria-hidden="true" />
+            <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} aria-hidden="true" />
           </button>
-          <h1 className="type-profile-handle" style={{ fontSize: 14, fontWeight: 500, letterSpacing: "0.1px", color: INK }}>
+          <h1 className="type-profile-handle" style={{ fontSize: 14, fontWeight: 500, color: INK }}>
             {username}
           </h1>
           <button
@@ -537,7 +531,6 @@ function UserProfile() {
                       color: isFollowing ? "var(--brand-rose)" : "#ffffff",
                       fontSize: 12,
                       fontWeight: 600,
-                      letterSpacing: "0.2px",
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       display: "inline-flex",
@@ -574,7 +567,6 @@ function UserProfile() {
                     color: INK,
                     fontSize: 12,
                     fontWeight: 500,
-                    letterSpacing: "0.2px",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     display: "inline-flex",
@@ -709,14 +701,13 @@ function UserProfile() {
               className="profile-btn"
               style={{
                 pointerEvents: "auto",
-                backgroundColor: INK,
+                backgroundColor: "var(--primary)",
                 color: CREAM,
                 height: 36,
                 borderRadius: 24,
                 padding: "0 18px",
                 fontSize: 13,
                 fontWeight: 500,
-                letterSpacing: "0.2px",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
@@ -747,12 +738,9 @@ function UserProfile() {
               style={{
                 width: 44,
                 height: 44,
-                backgroundColor: "rgba(255,255,255,0.7)",
-                border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-                backdropFilter: "blur(8px)",
               }}
             >
-              <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} />
+              <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
             </button>
           </div>
           <div className="px-2 pb-6 pt-1">
@@ -784,12 +772,9 @@ function UserProfile() {
               style={{
                 width: 44,
                 height: 44,
-                backgroundColor: "rgba(255,255,255,0.7)",
-                border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-                backdropFilter: "blur(8px)",
               }}
             >
-              <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} />
+              <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
             </button>
           </div>
           <div className="px-5 pb-8 pt-4">

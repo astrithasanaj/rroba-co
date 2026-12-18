@@ -269,13 +269,9 @@ function ManageListingPage() {
             style={{
               width: 36,
               height: 36,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+            <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
           </button>
           <h1
             className="flex-1 truncate px-3 text-center text-base font-bold"
@@ -399,9 +395,9 @@ function ManageListingPage() {
               onClick={() => setPriceOpen(false)}
               aria-label="Kthehu"
               className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
-              style={{ width: 36, height: 36, backgroundColor: "rgba(255,255,255,0.7)", border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)", backdropFilter: "blur(8px)" }}
+              style={{ width: 44, height: 44 }}
             >
-              <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+              <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
             </button>
             <SheetTitle style={{ color: INK }}>Ndrysho çmimin</SheetTitle>
           </div>
@@ -428,7 +424,7 @@ function ManageListingPage() {
               onClick={savePrice}
               disabled={savingPrice}
               className="mt-4 w-full rounded-full py-3 text-sm font-semibold disabled:opacity-60"
-              style={{ backgroundColor: INK, color: CREAM }}
+              style={{ backgroundColor: "var(--primary)", color: CREAM }}
             >
               {savingPrice ? "Duke ruajtur…" : "Ruaj"}
             </button>
@@ -482,7 +478,7 @@ function ManageListingPage() {
               alignItems: "center",
               gap: 12,
               padding: "14px 16px 12px",
-              background: "#111111",
+              background: "var(--background)",
               flexShrink: 0,
             }}
           >
@@ -493,9 +489,9 @@ function ManageListingPage() {
               aria-label="Kthehu"
               className="transition-transform duration-150 active:scale-90"
               style={{
-                width: 36,
-                height: 36,
-                background: "rgba(255,255,255,0.12)",
+                width: 44,
+                height: 44,
+                background: "transparent",
                 border: "none",
                 borderRadius: "50%",
                 display: "flex",
@@ -505,9 +501,9 @@ function ManageListingPage() {
                 flexShrink: 0,
               }}
             >
-              <ChevronLeft size={22} color="#ffffff" strokeWidth={2} />
+              <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
             </button>
-            <span style={{ fontSize: 16, fontWeight: 600, color: "#ffffff" }}>
+            <span style={{ fontSize: 16, fontWeight: 600, color: "var(--brand-ink)" }}>
               Kush e bleu?
             </span>
           </div>
@@ -635,7 +631,7 @@ function ConfirmSheet({
           alignItems: "center",
           gap: 12,
           padding: "14px 16px 12px",
-          background: "#111111",
+          background: "var(--background)",
           flexShrink: 0,
         }}
       >
@@ -646,9 +642,9 @@ function ConfirmSheet({
           aria-label="Kthehu"
           className="transition-transform duration-150 active:scale-90"
           style={{
-            width: 36,
-            height: 36,
-            background: "rgba(255,255,255,0.12)",
+            width: 44,
+            height: 44,
+            background: "transparent",
             border: "none",
             borderRadius: "50%",
             display: "flex",
@@ -658,9 +654,9 @@ function ConfirmSheet({
             flexShrink: 0,
           }}
         >
-          <ChevronLeft size={22} color="#ffffff" strokeWidth={2} />
+          <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
         </button>
-        <span style={{ fontSize: 16, fontWeight: 600, color: "#ffffff" }}>
+        <span style={{ fontSize: 16, fontWeight: 600, color: "var(--brand-ink)" }}>
           {title}
         </span>
       </div>

@@ -84,10 +84,9 @@ function Favorites() {
   return (
     <MobileShell>
       <header
-        className="sticky top-0 z-30 flex items-center justify-between px-5 py-4 backdrop-blur"
+        className="sticky top-0 z-30 flex min-h-[52px] items-center justify-between px-5 py-2 backdrop-blur"
         style={{
           backgroundColor: "color-mix(in srgb, var(--brand-surface) 92%, transparent)",
-          borderBottom: "1px solid var(--brand-border)",
         }}
       >
         <h1
@@ -136,7 +135,7 @@ function Favorites() {
                 onClick={retry}
                 className="inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.97]"
                 style={{
-                  backgroundColor: "var(--brand-ink)",
+                  backgroundColor: "var(--primary)",
                   color: "var(--brand-surface)",
                 }}
               >
@@ -157,7 +156,7 @@ function Favorites() {
           }
         />
       ) : (
-        <div className="grid grid-cols-2 gap-3 px-5 py-3">
+        <div className="grid grid-cols-2 gap-x-1.5 gap-y-3.5 px-2.5 py-3">
           {items.map((l, i) => (
             <ListingCard key={l.id} listing={l} eager={i < 4} />
           ))}

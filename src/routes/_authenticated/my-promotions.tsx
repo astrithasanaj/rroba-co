@@ -123,13 +123,9 @@ function MyPromotionsPage() {
             style={{
               width: 36,
               height: 36,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+            <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
           </button>
           <h1
             className="flex-1 px-3 text-center font-display text-[22px] italic"
@@ -149,15 +145,15 @@ function MyPromotionsPage() {
             <section className="px-4 pt-2">
               <div
                 style={{
-                  backgroundColor: INK,
+                  backgroundColor: "var(--brand-rose-soft)",
                   borderRadius: 16,
                   padding: 20,
-                  color: "#ffffff",
+                  color: INK,
                 }}
               >
                 <p
                   className="text-[12px]"
-                  style={{ color: "var(--brand-border)", letterSpacing: 1, fontWeight: 700 }}
+                  style={{ color: MUTED, fontWeight: 600 }}
                 >
                   {tier ? tier.toUpperCase() : "PA MEDLEMSKAP"}
                 </p>
@@ -176,7 +172,7 @@ function MyPromotionsPage() {
                   />
                 </div>
                 {!tier && (
-                  <p className="mt-3 text-[12px]" style={{ color: "var(--brand-border)" }}>
+                  <p className="mt-3 text-[12px]" style={{ color: MUTED }}>
                     Bli një medlemskap ose kredite për të filluar promovimet.
                   </p>
                 )}
@@ -224,7 +220,7 @@ function MyPromotionsPage() {
                       <button
                         onClick={() => setPicker({ listing: l })}
                         style={{
-                          backgroundColor: INK,
+                          backgroundColor: "var(--primary)",
                           color: "#ffffff",
                           borderRadius: 10,
                           padding: "8px 14px",
@@ -259,7 +255,7 @@ function MyPromotionsPage() {
                 alignItems: "center",
                 gap: 12,
                 padding: "14px 16px 12px",
-                background: "#111111",
+                background: "var(--background)",
                 flexShrink: 0,
               }}
             >
@@ -269,9 +265,9 @@ function MyPromotionsPage() {
                 aria-label="Kthehu"
                 className="transition-transform duration-150 active:scale-90"
                 style={{
-                  width: 36,
-                  height: 36,
-                  background: "rgba(255,255,255,0.12)",
+                  width: 44,
+                  height: 44,
+                  background: "transparent",
                   border: "none",
                   borderRadius: "50%",
                   display: "flex",
@@ -281,9 +277,9 @@ function MyPromotionsPage() {
                   flexShrink: 0,
                 }}
               >
-                <ChevronLeft size={22} color="#ffffff" strokeWidth={2} />
+                <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
               </button>
-              <span style={{ fontSize: 16, fontWeight: 600, color: "#ffffff" }}>
+              <span style={{ fontSize: 16, fontWeight: 600, color: "var(--brand-ink)" }}>
                 Zgjedh promovimin
               </span>
             </div>
@@ -396,16 +392,16 @@ function BalanceTile({
   suffix: string;
 }) {
   return (
-    <div style={{ backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 12, padding: 12 }}>
-      <div className="flex items-center gap-1.5" style={{ color: "var(--brand-border)" }}>
+    <div style={{ backgroundColor: "var(--background)", borderRadius: 12, padding: 12 }}>
+      <div className="flex items-center gap-1.5" style={{ color: MUTED }}>
         {icon}
-        <span className="text-[11px]" style={{ letterSpacing: 0.3 }}>
+        <span className="text-[11px]">
           {label}
         </span>
       </div>
-      <p className="mt-1 font-bold" style={{ color: "#fff", fontSize: 24 }}>
+      <p className="mt-1 font-bold" style={{ color: INK, fontSize: 24 }}>
         {value}{" "}
-        <span className="text-[12px] font-normal" style={{ color: "var(--brand-border)" }}>
+        <span className="text-[12px] font-normal" style={{ color: MUTED }}>
           {suffix}
         </span>
       </p>
@@ -443,7 +439,7 @@ function DaysSheet({
           alignItems: "center",
           gap: 12,
           padding: "14px 16px 12px",
-          background: "#111111",
+          background: "var(--background)",
           flexShrink: 0,
         }}
       >
@@ -453,9 +449,9 @@ function DaysSheet({
           aria-label="Kthehu"
           className="transition-transform duration-150 active:scale-90"
           style={{
-            width: 36,
-            height: 36,
-            background: "rgba(255,255,255,0.12)",
+            width: 44,
+            height: 44,
+            background: "transparent",
             border: "none",
             borderRadius: "50%",
             display: "flex",
@@ -465,9 +461,9 @@ function DaysSheet({
             flexShrink: 0,
           }}
         >
-          <ChevronLeft size={22} color="#ffffff" strokeWidth={2} />
+          <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
         </button>
-        <span style={{ fontSize: 16, fontWeight: 600, color: "#ffffff" }}>Sa ditë?</span>
+        <span style={{ fontSize: 16, fontWeight: 600, color: "var(--brand-ink)" }}>Sa ditë?</span>
       </div>
       <div
         style={{
@@ -513,7 +509,7 @@ function DaysSheet({
           onClick={() => onConfirm(clamped)}
           className="mt-5 grid w-full place-items-center"
           style={{
-            backgroundColor: INK,
+            backgroundColor: "var(--primary)",
             color: "#ffffff",
             height: 52,
             borderRadius: 14,

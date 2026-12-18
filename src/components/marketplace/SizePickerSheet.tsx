@@ -272,7 +272,7 @@ export function SizePickerSheet({
     >
       <div
         style={{
-          background: "#111111",
+          background: "var(--background)",
           paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)",
           paddingBottom: 12,
           paddingLeft: 16,
@@ -288,14 +288,14 @@ export function SizePickerSheet({
           aria-label="Kthehu"
           className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
           style={{
-            width: 36,
-            height: 36,
-            backgroundColor: "rgba(255,255,255,0.12)",
+            width: 44,
+            height: 44,
+            backgroundColor: "transparent",
           }}
         >
-          <ChevronLeft size={22} color="#ffffff" strokeWidth={2} />
+          <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
         </button>
-        <h2 className="text-base font-medium" style={{ color: "#ffffff" }}>
+        <h2 className="text-base font-medium" style={{ color: "var(--brand-ink)" }}>
           Zgjedh madhësinë
         </h2>
       </div>
@@ -340,7 +340,7 @@ export function SizePickerSheet({
                 <div className="overflow-x-auto px-4 pb-4">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="text-xs uppercase tracking-wider" style={{ color: "#8a8a8a" }}>
+                      <tr className="text-xsr" style={{ color: "#8a8a8a" }}>
                         {guide.headers.map((h) => (
                           <th key={h} className="py-2 font-medium">{h}</th>
                         ))}

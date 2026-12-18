@@ -105,7 +105,7 @@ function ChangeEmailPage() {
   };
 
   const btnDark: React.CSSProperties = {
-    backgroundColor: INK,
+    backgroundColor: "var(--primary)",
     color: "#ffffff",
     height: 50,
     borderRadius: 12,
@@ -149,13 +149,9 @@ function ChangeEmailPage() {
             style={{
               width: 36,
               height: 36,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid rgba(226,226,222,0.8)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+            <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
           </button>
           <h1 className="text-[15px] font-semibold" style={{ color: INK }}>
             {title}

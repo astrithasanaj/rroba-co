@@ -99,7 +99,7 @@ function MessagesPage() {
   return <ConversationList me={me} mode="inbox" tab={tab} />;
 }
 
-function InboxIcon({ size = 18, color = "#ffffff" }: { size?: number; color?: string }) {
+function InboxIcon({ size = 23, color = "var(--brand-ink)" }: { size?: number; color?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M4 13l2-7h12l2 7M4 13v5a1 1 0 001 1h14a1 1 0 001-1v-5M4 13h5l1 2h4l1-2h5"
@@ -109,7 +109,7 @@ function InboxIcon({ size = 18, color = "#ffffff" }: { size?: number; color?: st
   );
 }
 
-function ComposeIcon({ size = 18, color = "#ffffff" }: { size?: number; color?: string }) {
+function ComposeIcon({ size = 23, color = "var(--brand-ink)" }: { size?: number; color?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M14 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-7"
@@ -127,14 +127,8 @@ function BackButton({ onClick, label = "Kthehu" }: { onClick: () => void; label?
       onClick={onClick}
       aria-label={label}
       className={`grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS_RING}`}
-      style={{
-        backgroundColor: GLASS_BG,
-        border: `1px solid ${GLASS_BORDER}`,
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
-      }}
-    >
-      <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" style={{ color: "var(--brand-ink)" }} />
+      >
+      <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" style={{ color: "var(--brand-ink)" }} />
     </button>
   );
 }
@@ -321,7 +315,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
         }}
       >
         <header
-          className="flex items-center justify-between px-5 pt-5 pb-3"
+          className="flex min-h-[52px] items-center justify-between px-5 pt-2 pb-1"
           style={{ backgroundColor: SURFACE, flexShrink: 0 }}
         >
           {mode === "archive" ? (
@@ -329,7 +323,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
           ) : <div className="w-11" aria-hidden="true" />}
           <h1 className="text-[22px] font-bold" style={{ color: INK }}>{title}</h1>
           {mode === "inbox" ? (
-            <div className="flex items-center gap-1 rounded-full px-2 py-1.5" style={{ backgroundColor: INK }}>
+            <div className="-mr-2 flex items-center">
               <button
                 type="button"
                 onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, view: "archive", tab }) })}
@@ -355,16 +349,18 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
             <div
               role="tablist"
               aria-label={tr("messages.filter_threads") ?? ""}
-              className="relative flex rounded-full p-1"
-              style={{ backgroundColor: CREAM_SOFT, height: 48 }}
+              className="relative flex"
+              style={{ borderBottom: "1px solid var(--brand-border)", height: 48 }}
             >
               <div
                 aria-hidden="true"
-                className="absolute top-1 bottom-1 rounded-full transition-transform duration-200 ease-out"
+                className="absolute rounded-full transition-transform duration-200 ease-out"
                 style={{
-                  left: 4,
-                  width: "calc((100% - 8px) / 3)",
-                  background: BRAND_GRADIENT,
+                  left: 0,
+                  bottom: -1,
+                  height: 2,
+                  width: "calc(100% / 3)",
+                  background: "var(--primary)",
                   transform: `translateX(${tab === "all" ? 0 : tab === "buy" ? 100 : 200}%)`,
                 }}
               />
@@ -378,9 +374,11 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                     role="tab"
                     aria-selected={active}
                     onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, tab: t, view: "list" }) })}
-                    className={`relative z-10 flex-1 rounded-full text-sm font-medium transition-colors duration-200 ${FOCUS_RING}`}
+                    className={`relative z-10 flex-1 transition-colors duration-200 ${FOCUS_RING}`}
                     style={{
-                      color: active ? "#ffffff" : INK_SECONDARY,
+                      fontSize: 16,
+                      fontWeight: active ? 600 : 500,
+                      color: active ? "var(--primary)" : INK_SECONDARY,
                       backgroundColor: "transparent",
                     }}
                   >
@@ -715,7 +713,7 @@ function NewMessage({ me }: { me: string }) {
           </div>
         </div>
         {!q.trim() && recent.length > 0 && (
-          <p className="px-5 pb-2 pt-2 text-xs font-semibold uppercase tracking-wide" style={{ color: INK_SECONDARY }}>Kontaktet e fundit</p>
+          <p className="px-5 pb-2 pt-2 text-xs font-semibold" style={{ color: INK_SECONDARY }}>Kontaktet e fundit</p>
         )}
         {loading ? (
           <div className="grid place-items-center py-10" role="status" aria-live="polite">
@@ -1063,7 +1061,7 @@ function Thread({ id, me }: { id: string; me: string }) {
                     <div
                       className="max-w-[80%] px-3.5 py-2 text-sm"
                       style={{
-                        backgroundColor: mine ? INK : CREAM_SOFT,
+                        backgroundColor: mine ? "var(--primary)" : CREAM_SOFT,
                         color: mine ? "#ffffff" : INK,
                         borderRadius: mine ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
                         border: mine ? "none" : `1px solid ${DIVIDER}`,
@@ -1118,7 +1116,7 @@ function Thread({ id, me }: { id: string; me: string }) {
               disabled={!input.trim() || sending}
               aria-label={t("messages.send_aria")}
               className={`grid h-11 w-11 place-items-center rounded-full transition-transform active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100 ${FOCUS_RING}`}
-              style={{ backgroundColor: INK }}
+              style={{ backgroundColor: "var(--primary)" }}
             >
               {sending
                 ? <Loader2 className="h-4 w-4 animate-spin" style={{ color: "#ffffff" }} aria-hidden="true" />

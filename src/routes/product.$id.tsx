@@ -226,13 +226,9 @@ function ProductDetail() {
           aria-label={t("common.back")}
           className={ICON_BTN}
           style={{
-            backgroundColor: "rgba(255,255,255,0.7)",
-            border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
           }}
         >
-          <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} aria-hidden="true" />
+          <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} aria-hidden="true" />
         </button>
         <div className="min-w-0 flex-1 px-2 text-center">
           <h1 className="type-product truncate" style={META_TEXT_INK}>
@@ -246,8 +242,7 @@ function ProductDetail() {
           type="button"
           onClick={() => setMoreOpen(true)}
           aria-label={t("product.more")}
-          className={`${ICON_BTN} border`}
-          style={{ borderColor: "var(--brand-border)", backgroundColor: "var(--brand-surface)" }}
+          className={ICON_BTN}
         >
           <MoreHorizontal size={22} color="var(--brand-ink)" strokeWidth={1.6} aria-hidden="true" />
         </button>
@@ -419,7 +414,7 @@ function ProductDetail() {
       >
         {meta.map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt className="text-[11px] uppercase tracking-wide" style={META_TEXT_MUTED}>
+            <dt className="text-[11px]" style={META_TEXT_MUTED}>
               {k}
             </dt>
             <dd className="mt-0.5 line-clamp-2 break-words" style={META_TEXT_INK}>

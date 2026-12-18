@@ -179,14 +179,8 @@ function NotificationsPage() {
           onClick={() => window.history.back()}
           aria-label={t("common.back")}
           className={`grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS_RING}`}
-          style={{
-            backgroundColor: GLASS_BG,
-            border: `1px solid ${GLASS_BORDER}`,
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
-          }}
-        >
-          <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" style={{ color: INK }} />
+          >
+          <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" style={{ color: INK }} />
         </button>
         <h1 className="font-display text-2xl" style={{ color: INK }}>{t("notifications.title")}</h1>
       </header>

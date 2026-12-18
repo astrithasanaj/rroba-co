@@ -374,7 +374,7 @@ export function NewListingDialog({
             type="button"
             onClick={handlePublish}
             disabled={!isValid || submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 py-3.5 text-sm font-semibold text-background disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-5 py-3.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? "Publiserer…" : "Publiser"}

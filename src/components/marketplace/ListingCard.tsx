@@ -17,7 +17,10 @@ export function ListingCard({
   eager = false,
   isOnProfileGrid = false,
   variant = "default",
+  badge,
 }: {
+  /** Short label shown top-left on the photo, e.g. "New". */
+  badge?: string;
   variant?: "default" | "home" | "feed";
   listing: ListingView;
   aspect?: "3/4" | "1/1" | "4/5";
@@ -25,8 +28,9 @@ export function ListingCard({
   isOnProfileGrid?: boolean;
 }) {
   const isHome = variant === "home";
-  // The Home feed card: image-led, heart bottom-right, two short text rows.
-  const isFeed = variant === "feed";
+  // The standard marketplace card, as on Home: image-led, heart bottom-right,
+  // two short text rows. Profile grids keep their own layout.
+  const isFeed = variant === "feed" || (variant === "default" && !isOnProfileGrid);
   const isCompact = isHome || isFeed;
   const aspectClass = isFeed
     ? "aspect-[9/10]"
@@ -152,6 +156,15 @@ export function ListingCard({
             }}
           >
             Shitur
+          </span>
+        )}
+
+        {badge && (
+          <span
+            className="pointer-events-none absolute left-2 top-2 z-[2] rounded-full px-2 py-0.5 type-metadata"
+            style={{ backgroundColor: "var(--background)", color: "var(--home-ink)", fontWeight: 500 }}
+          >
+            {badge}
           </span>
         )}
 

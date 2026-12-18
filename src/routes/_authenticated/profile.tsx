@@ -456,7 +456,7 @@ function ProfilePage() {
             <button
               onClick={() => navigate({ to: "/notifications" })}
               className="profile-btn relative grid place-items-center"
-              style={{ color: "var(--home-ink)", background: "var(--home-sand)", border: "none", padding: 0, width: 44, height: 44, borderRadius: 22 }}
+              style={{ color: "var(--home-ink)", background: "transparent", border: "none", padding: 0, width: 44, height: 44, borderRadius: 22 }}
               aria-label={t("home.notifications_aria")}
             >
               <Bell style={{ width: 22, height: 22 }} strokeWidth={1.6} />
@@ -480,7 +480,7 @@ function ProfilePage() {
             <button
               onClick={handleShare}
               className="profile-btn grid place-items-center"
-              style={{ color: "var(--home-ink)", background: "var(--home-sand)", border: "none", padding: 0, width: 44, height: 44, borderRadius: 22 }}
+              style={{ color: "var(--home-ink)", background: "transparent", border: "none", padding: 0, width: 44, height: 44, borderRadius: 22 }}
               aria-label={t("common.share")}
             >
               <IosShareIcon size={21} color="var(--home-ink)" strokeWidth={1.6} />
@@ -488,7 +488,7 @@ function ProfilePage() {
             <button
               onClick={() => setSettingsOpen(true)}
               className="profile-btn grid place-items-center"
-              style={{ color: "var(--home-ink)", background: "var(--home-sand)", border: "none", padding: 0, width: 44, height: 44, borderRadius: 22 }}
+              style={{ color: "var(--home-ink)", background: "transparent", border: "none", padding: 0, width: 44, height: 44, borderRadius: 22 }}
               aria-label={t("common.settings")}
             >
               <SettingsIcon style={{ width: 22, height: 22 }} strokeWidth={1.6} />
@@ -743,13 +743,9 @@ function ProfilePage() {
                 style={{
                   width: 44,
                   height: 44,
-                  backgroundColor: GLASS_BG,
-                  border: `1px solid ${GLASS_BORDER}`,
-                  backdropFilter: "blur(8px)",
-                  WebkitBackdropFilter: "blur(8px)",
                 }}
               >
-                <ChevronLeft size={22} color="var(--brand-ink)" strokeWidth={2} />
+                <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
               </button>
             </div>
             <div style={{ textAlign: "center", flex: 1 }}>
@@ -939,7 +935,7 @@ function HeightSheet({
             onClick={save}
             disabled={saving}
             className="h-12 w-full rounded-full text-[15px] font-bold text-white disabled:opacity-60"
-            style={{ backgroundColor: INK }}
+            style={{ backgroundColor: "var(--primary)" }}
           >
             {saving ? t("common.saving") : t("common.save")}
           </button>
@@ -988,7 +984,6 @@ function Stat({
           fontWeight: 400,
           color: "var(--home-taupe)",
           marginTop: 3,
-          letterSpacing: "0.2px",
         }}
       >
         {label}
@@ -1223,7 +1218,6 @@ function ListingGridTile({
             fontSize: 11,
             fontWeight: 600,
             color: OVERLAY_GLYPH,
-            letterSpacing: "0.1px",
             opacity: isSold ? 0.85 : 1,
           }}
         >
@@ -1261,8 +1255,6 @@ function SoldRibbon() {
         padding: "4px 0",
         transform: "rotate(45deg)",
         zIndex: 3,
-        letterSpacing: "0.8px",
-        textTransform: "uppercase",
       }}
     >
       {t("profile.sold_ribbon")}
@@ -1343,7 +1335,7 @@ function EmptyMsg({ text, actionLabel, to }: { text: string; actionLabel?: strin
         <Link
           to={to}
           className="mt-4 inline-flex items-center justify-center rounded-full px-4 py-2 text-xs font-semibold text-white"
-          style={{ backgroundColor: INK }}
+          style={{ backgroundColor: "var(--primary)" }}
         >
           {actionLabel}
         </Link>
@@ -1419,7 +1411,7 @@ function OffersList({
                 <button
                   onClick={() => onRespond(o, "accepted")}
                   className="grid h-11 w-11 place-items-center rounded-full text-white"
-                  style={{ backgroundColor: INK }}
+                  style={{ backgroundColor: "var(--primary)" }}
                   aria-label={t("profile.offer_accept_aria")}
                 >
                   <Check className="h-3.5 w-3.5" />
@@ -1522,24 +1514,18 @@ function SettingsSheet({
             style={{
               width: 44,
               height: 44,
-              backgroundColor: GLASS_BG,
-              border: `1px solid ${GLASS_BORDER}`,
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
               WebkitTapHighlightColor: "transparent",
               flexShrink: 0,
             }}
           >
-            <ChevronLeft aria-hidden="true" size={22} color="var(--brand-ink)" strokeWidth={2} />
+            <ChevronLeft aria-hidden="true" size={24} color="var(--brand-ink)" strokeWidth={1.8} />
           </button>
           <SheetTitle
             className="type-page-title"
             style={{
-              fontFamily: "var(--font-display)",
               fontSize: 17,
               fontWeight: 500,
               color: INK,
-              letterSpacing: "0.1px",
             }}
           >
             {titles[view]}
@@ -1604,13 +1590,11 @@ function SettingsSheet({
 function SectionHeader({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="uppercase"
       style={{
         color: MUTED,
         backgroundColor: CREAM,
         fontSize: 11,
         fontWeight: 500,
-        letterSpacing: "0.8px",
         padding: "20px 20px 8px",
       }}
     >
@@ -1811,7 +1795,6 @@ function SettingsMain({
           padding: "16px 0 24px",
           fontSize: 11,
           color: BORDER_STRONG,
-          letterSpacing: "0.3px",
         }}
       >
         Rroba v1.0.0
@@ -1825,9 +1808,8 @@ function LegalPage({ title, paragraphs }: { title: string; paragraphs: string[] 
     <div className="px-5 pt-2 pb-6">
       <h2
         style={{
-          fontFamily: "var(--font-display)",
-          fontStyle: "italic",
-          fontSize: 22,
+          fontSize: 19,
+          fontWeight: 600,
           color: INK,
           marginBottom: 12,
         }}
@@ -1852,9 +1834,8 @@ function PrivacyView() {
     <div className="px-5 pt-2 pb-6">
       <h2
         style={{
-          fontFamily: "var(--font-display)",
-          fontStyle: "italic",
-          fontSize: 22,
+          fontSize: 19,
+          fontWeight: 600,
           color: INK,
           marginBottom: 4,
         }}
@@ -1895,9 +1876,8 @@ function TermsView() {
     <div className="px-5 pt-2 pb-6">
       <h2
         style={{
-          fontFamily: "var(--font-display)",
-          fontStyle: "italic",
-          fontSize: 22,
+          fontSize: 19,
+          fontWeight: 600,
           color: INK,
           marginBottom: 4,
         }}
@@ -2511,7 +2491,7 @@ function LogoutConfirm({
           alignItems: "center",
           gap: 12,
           padding: "14px 16px 12px",
-          background: INK,
+          background: "var(--background)",
           flexShrink: 0,
         }}
       >
@@ -2524,7 +2504,7 @@ function LogoutConfirm({
           style={{
             width: 44,
             height: 44,
-            background: DARK_GLASS_BG,
+            background: "transparent",
             border: "none",
             borderRadius: "50%",
             display: "flex",
@@ -2534,11 +2514,11 @@ function LogoutConfirm({
             flexShrink: 0,
           }}
         >
-          <ChevronLeft aria-hidden="true" size={22} color="#ffffff" strokeWidth={2} />
+          <ChevronLeft aria-hidden="true" size={24} color="var(--brand-ink)" strokeWidth={1.8} />
         </button>
         <span
           id="logout-title"
-          style={{ fontSize: 16, fontWeight: 600, color: "#ffffff" }}
+          style={{ fontSize: 16, fontWeight: 600, color: "var(--brand-ink)" }}
         >
           {t("profile.logout_confirm_title")}
         </span>
@@ -2567,7 +2547,7 @@ function LogoutConfirm({
             aria-busy={busy}
             className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             style={{
-              backgroundColor: INK,
+              backgroundColor: "var(--primary)",
               color: "#ffffff",
               height: 50,
               borderRadius: 12,

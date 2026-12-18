@@ -12,7 +12,7 @@ export function PrimaryButton({
   children: ReactNode;
 }) {
   const styles: Record<Variant, string> = {
-    primary: "bg-foreground text-background hover:bg-foreground/90",
+    primary: "bg-primary text-primary-foreground hover:bg-primary/90",
     secondary:
       "bg-secondary text-foreground hover:bg-secondary/80 border border-border",
     ghost: "bg-transparent text-foreground hover:bg-secondary",

@@ -29,8 +29,8 @@ const BG = "#ffffff";
 const INK = "#111111";
 const MUTED = "var(--brand-ink-secondary)";
 const DIVIDER = "var(--brand-border)";
-const HEADER_BG = "#111111";
-const HEADER_TEXT = "#ffffff";
+const HEADER_BG = "#ffffff";
+const HEADER_TEXT = "#111111";
 const ACCENT = "var(--brand-rose)";
 const ROW_ACTIVE_BG = "var(--brand-rose-soft)";
 const CHECK_BORDER = "#d4d4d4";
@@ -265,7 +265,7 @@ export function CategoryPickerSheet({
           alignItems: "center",
           gap: 12,
           padding: "14px 16px 12px",
-          background: HEADER_BG,
+          background: "var(--background)",
           flexShrink: 0,
         }}
       >
@@ -275,9 +275,9 @@ export function CategoryPickerSheet({
           aria-label={level.kind === "root" ? t("categoryPicker.close") : t("categoryPicker.back")}
           className="transition-transform duration-150 active:scale-90"
           style={{
-            width: 36,
-            height: 36,
-            background: "rgba(255,255,255,0.12)",
+            width: 44,
+            height: 44,
+            background: "transparent",
             border: "none",
             borderRadius: "50%",
             display: "flex",
@@ -287,7 +287,7 @@ export function CategoryPickerSheet({
             flexShrink: 0,
           }}
         >
-          <ChevronLeft size={22} color={HEADER_TEXT} strokeWidth={2} />
+          <ChevronLeft size={22} color={HEADER_TEXT} strokeWidth={1.8} />
         </button>
         <span
           style={{
@@ -368,7 +368,6 @@ export function CategoryPickerSheet({
               fontSize: 15,
               fontWeight: 600,
               cursor: "pointer",
-              letterSpacing: "0.2px",
             }}
           >
             {t("categoryPicker.apply_with_count", { n: leafDraft.size })}

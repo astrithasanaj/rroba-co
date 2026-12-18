@@ -148,13 +148,9 @@ function DeleteAccountPage() {
             style={{
               width: 44,
               height: 44,
-              backgroundColor: GLASS_BG,
-              border: `1px solid ${GLASS_BORDER}`,
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft aria-hidden="true" size={18} color="var(--brand-ink)" strokeWidth={2} />
+            <ChevronLeft aria-hidden="true" size={24} color="var(--brand-ink)" strokeWidth={1.8} />
           </button>
           <h1 className="text-[15px] font-semibold" style={{ color: INK }}>
             {title}

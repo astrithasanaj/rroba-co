@@ -43,10 +43,6 @@ function TermsPage() {
           style={{
             width: 36,
             height: 36,
-            backgroundColor: "rgba(255,255,255,0.7)",
-            border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-            backdropFilter: "blur(8px)",
-            WebkitBackdropFilter: "blur(8px)",
           }}
           onClick={(e) => {
             if (window.history.length > 1) {
@@ -55,7 +51,7 @@ function TermsPage() {
             }
           }}
         >
-          <ChevronLeft size={22} color={INK} strokeWidth={2} />
+          <ChevronLeft size={24} color={INK} strokeWidth={1.8} />
         </Link>
         <h1
           className="italic mt-2"

@@ -174,13 +174,9 @@ function AdminUsers() {
             style={{
               width: 36,
               height: 36,
-              backgroundColor: "rgba(255,255,255,0.7)",
-              border: "1px solid color-mix(in srgb, var(--brand-border) 80%, transparent)",
-              backdropFilter: "blur(8px)",
-              WebkitBackdropFilter: "blur(8px)",
             }}
           >
-            <ChevronLeft size={22} color="#111111" strokeWidth={2} />
+            <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
           </button>
           <h1 className="text-2xl font-bold">Përdoruesit</h1>
         </div>
@@ -240,7 +236,7 @@ function AdminUsers() {
                       </div>
                       {u.is_blocked && (
                         <span
-                          className="text-[10px] font-bold uppercase"
+                          className="text-[10px] font-bold"
                           style={{
                             color: ERR,
                             border: `1px solid ${ERR}`,
@@ -275,7 +271,7 @@ function AdminUsers() {
                       disabled={busy}
                       className="flex items-center gap-1 text-[12px] font-semibold disabled:opacity-50"
                       style={{
-                        background: INK,
+                        background: "var(--primary)",
                         color: "#fff",
                         height: 34,
                         borderRadius: 10,
