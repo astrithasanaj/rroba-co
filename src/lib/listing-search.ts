@@ -3,7 +3,7 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CATEGORY_TAXONOMY } from "@/lib/category-taxonomy";
+import { CATEGORY_TAXONOMY, GENDER_SPECIFIC_CATEGORIES } from "@/lib/category-taxonomy";
 
 /* ------------------------------------------------------------------ */
 /* Brand normalization                                                 */
@@ -47,6 +47,17 @@ export type BrandEntry = {
 export type BrandRow = { brand: string | null; gender?: string | null; category?: string | null };
 
 const KIDS_CATEGORY = "Fëmijë & bebe";
+
+/** Fashion listed for everyone (sell.tsx stores "Uniseks") belongs under both adult tabs. */
+const UNISEX_FASHION = "Uniseks";
+
+/** Sizes sell.tsx offers that only fit babies: clothing up to 2 years, shoes up to 22. */
+export const BABY_SIZES: readonly string[] = [
+  "0-3 muj", "3-6 muj", "6-12 muj", "1-2 vjeç",
+  "16", "17", "18", "19", "20", "21", "22",
+];
+/** Children's product types that are for babies whatever the size. */
+export const BABY_SUBCATEGORIES: readonly string[] = ["Karrocë", "Aksesorë bebeje"];
 
 function spellingRank(name: string): number {
   if (name !== name.toLowerCase() && name !== name.toUpperCase()) return 2; // Zara
@@ -284,6 +295,28 @@ export function brandClauses(brands: string[], index: BrandEntry[] = []): string
   return clauses;
 }
 
+/** Selected sizes are alternatives, each matched exactly (case-insensitive). */
+export function sizeClauses(sizes: string[]): string[] {
+  const seen = new Set<string>();
+  const clauses: string[] = [];
+  for (const raw of sizes) {
+    const size = raw.trim();
+    const key = size.toLowerCase();
+    if (!size || seen.has(key)) continue;
+    seen.add(key);
+    clauses.push(`size.ilike.${quote(exactPattern(size))}`);
+  }
+  return clauses;
+}
+
+/** Femra / Meshkuj tab: that gender or unisex fashion, plus every category that has no gender. */
+export function genderTabClauses(tab: "Femra" | "Meshkuj"): string[] {
+  return [
+    `gender.in.(${quoteList([tab, UNISEX_FASHION])})`,
+    `category.not.in.(${quoteList([...GENDER_SPECIFIC_CATEGORIES])})`,
+  ];
+}
+
 /* ------------------------------------------------------------------ */
 /* Applying filters to a listings query                                */
 /* ------------------------------------------------------------------ */
@@ -297,10 +330,21 @@ export type ListingFilterInput = {
   /** Search also accepts the product type in the title, for listings saved before subcategories. */
   subcategoryTitleFallback?: boolean;
   size?: string;
+  /** Several sizes are alternatives (38 OR 39). */
+  sizes?: string[];
   condition?: string;
   city?: string;
   gender?: string;
+  /** Stored listings.gender values that are alternatives (Vajza OR Të dyja). */
+  genders?: string[];
+  /** Only baby sizes or baby-only product types. */
+  babyOnly?: boolean;
   genderTab?: GenderTab | null;
+  /**
+   * Lets categories without a gender (electronics, furniture, sport, …) through the
+   * Femra / Meshkuj tab. Set when the customer searched or picked a category or brand.
+   */
+  neutralPassesGenderTab?: boolean;
   priceMin?: string;
   priceMax?: string;
 };
@@ -329,11 +373,22 @@ export function applyListingFilters<T>(query: T, f: ListingFilterInput): T {
     }
   }
   if (f.size) q = q.ilike("size", exactPattern(f.size.trim()));
+  const sizes = sizeClauses(f.sizes ?? []);
+  if (sizes.length > 0) q = q.or(sizes.join(","));
   if (f.condition) q = q.eq("condition", f.condition);
   if (f.city) q = q.eq("city", f.city);
   if (f.gender) q = q.eq("gender", f.gender);
-  if (f.genderTab === "Femra" || f.genderTab === "Meshkuj") q = q.eq("gender", f.genderTab);
-  else if (f.genderTab === "Fëmijë") q = q.eq("category", KIDS_CATEGORY);
+  if (f.genders && f.genders.length > 0) q = q.in("gender", f.genders);
+  if (f.babyOnly) {
+    q = q.or(
+      `size.in.(${quoteList([...BABY_SIZES])}),subcategory.in.(${quoteList([...BABY_SUBCATEGORIES])})`,
+    );
+  }
+  if (f.genderTab === "Femra" || f.genderTab === "Meshkuj") {
+    const genders = [f.genderTab, UNISEX_FASHION];
+    if (f.neutralPassesGenderTab) q = q.or(genderTabClauses(f.genderTab).join(","));
+    else q = q.in("gender", genders);
+  } else if (f.genderTab === "Fëmijë") q = q.eq("category", KIDS_CATEGORY);
   if (f.priceMin && Number.isFinite(Number(f.priceMin))) q = q.gte("price", Number(f.priceMin));
   if (f.priceMax && Number.isFinite(Number(f.priceMax))) q = q.lte("price", Number(f.priceMax));
   return q as T;

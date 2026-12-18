@@ -123,7 +123,7 @@ export function BrandPickerSheet({
               <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" style={{ color: INK }} />
             </button>
             <SheetTitle className="min-w-0 flex-1 text-[22px] font-bold leading-tight" style={{ color: INK }}>
-              {t("search.brands_title")}
+              {t("search.filter_brand")}
             </SheetTitle>
             {draft.length > 0 && (
               <button
@@ -165,6 +165,28 @@ export function BrandPickerSheet({
               )}
             </label>
           </div>
+
+          {draft.length > 0 && (
+            <div
+              role="group"
+              aria-label={t("search.selected_brands_aria")}
+              className="no-scrollbar flex shrink-0 gap-2 overflow-x-auto px-5 pb-3"
+            >
+              {draft.map((name) => (
+                <button
+                  key={brandKey(name)}
+                  type="button"
+                  onClick={() => setDraft((prev) => toggleBrand(prev, name))}
+                  aria-label={t("search.remove_brand", { v: name })}
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full py-1.5 pl-3.5 pr-2.5 text-[14px] font-semibold text-white ${FOCUS}`}
+                  style={{ backgroundColor: PLUM }}
+                >
+                  <span className="whitespace-nowrap">{name}</span>
+                  <X aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
             {rows.length === 0 ? (

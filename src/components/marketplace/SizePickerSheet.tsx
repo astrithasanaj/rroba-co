@@ -195,6 +195,11 @@ export function sizeKindHidden(kind: SizeKind): boolean {
   return kind === "none" || kind === "accessory";
 }
 
+/** The size labels offered for one size system (also used by the search size filter). */
+export function sizeOptions(kind: SizeKind): string[] {
+  return getOptions(kind);
+}
+
 function getOptions(kind: SizeKind): string[] {
   switch (kind) {
     case "clothing-femra":
