@@ -330,6 +330,13 @@ search: {
   },
 
   messages: {
+    filter_threads: "Filter conversations",
+    new_message: "New message",
+    recent_contacts: "Recent contacts",
+    unread: "Unread",
+    yesterday: "Yesterday",
+    empty_heading: "No messages yet",
+    empty_helper: "Your conversations with buyers and sellers will appear here.",
     title: "Messages",
     title_archive: "Archive",
     write_placeholder: "Write a message…",

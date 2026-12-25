@@ -331,6 +331,13 @@ search: {
   },
 
   messages: {
+    filter_threads: "Filtro bisedat",
+    new_message: "Mesazh i ri",
+    recent_contacts: "Kontaktet e fundit",
+    unread: "I palexuar",
+    yesterday: "Dje",
+    empty_heading: "Ende nuk ke mesazhe",
+    empty_helper: "Kur të kontaktosh një shitës ose blerës, bisedat do të shfaqen këtu.",
     title: "Mesazhe",
     title_archive: "Arkiva",
     write_placeholder: "Shkruaj një mesazh…",

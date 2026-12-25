@@ -1,25 +1,25 @@
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, Loader2, Send, Search as SearchIcon, Trash2, Inbox, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, ArrowUp, MessageCircle, Search as SearchIcon, Trash2, Inbox, X } from "lucide-react";
 import { MobileShell } from "@/components/marketplace/MobileShell";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUser } from "@/hooks/useCurrentUser";
 import { signPaths } from "@/lib/listings";
 import { toast } from "sonner";
 import { useTranslation } from "@/i18n";
+import { useChatViewport } from "@/hooks/useChatViewport";
+import "@/components/marketplace/messages.css";
 
 // Design tokens (from src/styles.css)
 const INK = "var(--brand-ink)";
 const INK_SECONDARY = "var(--brand-ink-secondary)";
 const SURFACE = "var(--brand-surface)";
-const CREAM_SOFT = "var(--brand-cream)";
+const CREAM_SOFT = "var(--secondary)";
 const DIVIDER = "var(--brand-border)";
 const ROSE = "var(--brand-rose)";
 // Documented specials — kept intentionally
-const GLASS_BG = "rgba(255,255,255,0.7)";
-const GLASS_BORDER = "color-mix(in srgb, var(--brand-border) 80%, transparent)";
-const BRAND_GRADIENT = "linear-gradient(120deg, var(--brand-coral), var(--brand-rose))";
+const BRAND_BACKGROUND = "var(--primary)";
 
 const FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-[color:var(--brand-surface)]";
@@ -93,7 +93,7 @@ function MessagesPage() {
     );
   }
 
-  if (thread) return <Thread id={thread} me={me} />;
+  if (thread) return <Thread key={thread} id={thread} me={me} />;
   if (view === "archive") return <ConversationList me={me} mode="archive" tab={tab} />;
   if (view === "new") return <NewMessage me={me} />;
   return <ConversationList me={me} mode="inbox" tab={tab} />;
@@ -189,7 +189,7 @@ async function fetchThreads(me: string): Promise<ThreadView[]> {
 function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "archive"; tab: "all" | "buy" | "sell" }) {
   const navigate = useNavigate({ from: "/messages" });
   const queryClient = useQueryClient();
-  const { t: tr } = useTranslation();
+  const { t: tr, locale } = useTranslation();
   const queryKey = useMemo(() => ["messages-threads", me] as const, [me]);
 
   const {
@@ -315,15 +315,15 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
         }}
       >
         <header
-          className="flex min-h-[52px] items-center justify-between px-5 pt-2 pb-1"
+          className="messages-inbox-header"
           style={{ backgroundColor: SURFACE, flexShrink: 0 }}
         >
           {mode === "archive" ? (
-            <BackButton onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, view: "list", tab }) })} />
-          ) : <div className="w-11" aria-hidden="true" />}
-          <h1 className="text-[22px] font-bold" style={{ color: INK }}>{title}</h1>
+            <BackButton label={tr("common.back")} onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, view: "list", tab }) })} />
+          ) : null}
+          <h1 id="messages-inbox-title" style={{ color: INK }}>{title}</h1>
           {mode === "inbox" ? (
-            <div className="-mr-2 flex items-center">
+            <div className="messages-header-actions">
               <button
                 type="button"
                 onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, view: "archive", tab }) })}
@@ -335,7 +335,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
               <button
                 type="button"
                 onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, view: "new", tab }) })}
-                aria-label={tr("messages.new_message") ?? "Mesazh i ri"}
+                aria-label={tr("messages.new_message")}
                 className={`grid h-11 w-11 place-items-center rounded-full transition-transform active:scale-[0.97] ${FOCUS_RING}`}
               >
                 <ComposeIcon />
@@ -345,25 +345,12 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
         </header>
 
         {mode === "inbox" && (
-          <div className="px-5 pb-3" style={{ flexShrink: 0, height: 68 }}>
+          <div className="messages-filter-wrap">
             <div
               role="tablist"
-              aria-label={tr("messages.filter_threads") ?? ""}
-              className="relative flex"
-              style={{ borderBottom: "1px solid var(--brand-border)", height: 48 }}
+              aria-label={tr("messages.filter_threads")}
+              className="messages-segments"
             >
-              <div
-                aria-hidden="true"
-                className="absolute rounded-full transition-transform duration-200 ease-out"
-                style={{
-                  left: 0,
-                  bottom: -1,
-                  height: 2,
-                  width: "calc(100% / 3)",
-                  background: "var(--primary)",
-                  transform: `translateX(${tab === "all" ? 0 : tab === "buy" ? 100 : 200}%)`,
-                }}
-              />
               {(["all", "buy", "sell"] as const).map((t) => {
                 const active = tab === t;
                 const label = t === "all" ? tr("messages.tab_all") : t === "buy" ? tr("messages.tab_buy") : tr("messages.tab_sell");
@@ -374,12 +361,12 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                     role="tab"
                     aria-selected={active}
                     onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, tab: t, view: "list" }) })}
-                    className={`relative z-10 flex-1 transition-colors duration-200 ${FOCUS_RING}`}
+                    className={`messages-segment ${FOCUS_RING}`}
                     style={{
                       fontSize: 16,
                       fontWeight: active ? 600 : 500,
-                      color: active ? "var(--primary)" : INK_SECONDARY,
-                      backgroundColor: "transparent",
+                      color: active ? "var(--primary-foreground)" : INK_SECONDARY,
+                      backgroundColor: active ? "var(--primary)" : "transparent",
                     }}
                   >
                     {label}
@@ -407,15 +394,14 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                 {Array.from({ length: 6 }).map((_, i) => (
                   <li
                     key={i}
-                    className="flex items-center gap-3 px-5"
-                    style={{ height: 72, borderBottom: `1px solid ${DIVIDER}` }}
+                    className="messages-skeleton-row"
                   >
                     <div className="h-12 w-12 shrink-0 rounded-full" style={{ backgroundColor: CREAM_SOFT }} />
                     <div className="flex-1 space-y-2">
                       <div className="h-3 w-1/2 rounded" style={{ backgroundColor: CREAM_SOFT }} />
                       <div className="h-3 w-3/4 rounded" style={{ backgroundColor: CREAM_SOFT }} />
-                      <div className="h-2.5 w-1/3 rounded" style={{ backgroundColor: CREAM_SOFT }} />
                     </div>
+                    <div className="messages-cover" style={{ backgroundColor: CREAM_SOFT }} />
                   </li>
                 ))}
               </ul>
@@ -430,8 +416,8 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
               <button
                 type="button"
                 onClick={() => { refetch(); }}
-                className={`rounded-full px-4 py-2 text-sm font-semibold text-white ${FOCUS_RING}`}
-                style={{ background: BRAND_GRADIENT }}
+                className={`rounded-full px-4 py-2 text-sm font-semibold ${FOCUS_RING}`}
+                style={{ background: BRAND_BACKGROUND, color: "var(--primary-foreground)" }}
               >
                 {tr("common.retry")}
               </button>
@@ -440,21 +426,23 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
             <div
               role="status"
               aria-live="polite"
-              className="mx-5 mt-10 rounded-2xl border border-dashed p-10 text-center text-sm"
-              style={{ borderColor: DIVIDER, color: INK_SECONDARY }}
+              className="messages-empty"
+              style={{ color: INK_SECONDARY }}
             >
-              {emptyMsg}
+              <MessageCircle size={34} strokeWidth={1.5} style={{ color: ROSE }} aria-hidden="true" />
+              <h2>{mode === "inbox" ? tr("messages.empty_heading") : emptyMsg}</h2>
+              {mode === "inbox" && <p>{tr("messages.empty_helper")}</p>}
             </div>
           ) : (
             <ul>
               {filtered.map((t) => (
-                <li key={t.id} className="relative overflow-hidden" style={{ borderBottom: `1px solid ${DIVIDER}`, minHeight: 72 }}>
+                <li key={t.id} className="messages-thread-row relative overflow-hidden">
                   <button
                     type="button"
                     onClick={() => { setSwipeId(null); setArchived(t, mode !== "archive"); }}
                     aria-label={mode === "archive" ? tr("messages.unarchive_thread") : tr("messages.archive_thread")}
-                    className="absolute right-0 top-0 flex h-full items-center justify-center px-6 text-sm font-semibold text-white transition-opacity"
-                    style={{ backgroundColor: ROSE, opacity: swipeId === t.id ? 1 : 0, pointerEvents: swipeId === t.id ? "auto" : "none" }}
+                    className="absolute right-0 top-0 flex h-full items-center justify-center px-6 text-sm font-semibold transition-opacity"
+                    style={{ backgroundColor: ROSE, color: "var(--primary-foreground)", opacity: swipeId === t.id ? 1 : 0, pointerEvents: swipeId === t.id ? "auto" : "none" }}
                   >
                     {mode === "archive" ? tr("messages.unarchive") : tr("messages.archive")}
                   </button>
@@ -462,11 +450,11 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                     role="button"
                     tabIndex={0}
                     aria-label={`${tr("messages.thread_with").replace("{name}", t.otherName)}${t.unread ? tr("messages.unread_suffix") : ""}`}
-                    className={`relative flex items-center gap-3 px-5 py-3.5 transition-transform duration-200 ease-out active:scale-[0.98] ${FOCUS_RING}`}
+                    className={`messages-thread-content transition-transform duration-200 ease-out ${FOCUS_RING}`}
                     style={{
-                      backgroundColor: t.unread ? CREAM_SOFT : SURFACE,
+                      backgroundColor: SURFACE,
                       transform: swipeId === t.id ? "translateX(-100px)" : "translateX(0)",
-                      minHeight: 72,
+                      minHeight: 88,
                     }}
                     onTouchStart={(e) => { onTouchStart(e); startPress(t.id, e); }}
                     onTouchEnd={(e) => { endPress(); onTouchEnd(t.id)(e); }}
@@ -491,54 +479,32 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                         className="h-12 w-12 rounded-full object-cover"
                         style={{ backgroundColor: CREAM_SOFT }}
                       />
-                      {t.listingCover && (
-                        <img
-                          src={t.listingCover}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="absolute -bottom-1 -right-1 h-5 w-5 rounded border-2 object-cover"
-                          style={{ borderColor: SURFACE, backgroundColor: CREAM_SOFT }}
-                        />
-                      )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p
-                        className="truncate text-[15px]"
-                        style={{ color: INK, fontWeight: t.unread ? 700 : 500 }}
+                        className="messages-participant"
+                        style={{ color: INK, fontWeight: t.unread ? 700 : 600 }}
                       >
-                        {t.otherName}
+                        {t.unread && <span className="messages-unread" aria-label={tr("messages.unread")} />}
+                        <span className="truncate">{t.otherName}</span>
                       </p>
+                      <span className="sr-only">{t.listingTitle}</span>
                       <p
-                        className="truncate text-sm"
+                        className="messages-preview truncate"
                         style={{
                           color: t.unread ? INK : INK_SECONDARY,
                           fontWeight: t.unread ? 500 : 400,
-                          fontStyle: t.unread ? "normal" : "italic",
+                          fontStyle: "normal",
                           marginTop: 2,
                         }}
                       >
                         {t.lastPreview}
                       </p>
-                      <p className="truncate text-xs" style={{ color: INK_SECONDARY, marginTop: 2 }}>{t.listingTitle}</p>
+
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1.5">
-                      <span className="text-[12px]" style={{ color: INK_SECONDARY }}>
-                        <time dateTime={t.lastAt}>{formatTime(t.lastAt)}</time>
-                      </span>
-                      {t.unread && (
-                        <span
-                          aria-label="I palexuar"
-                          style={{
-                            width: 10,
-                            height: 10,
-                            backgroundColor: ROSE,
-                            borderRadius: "50%",
-                            display: "block",
-                          }}
-                        />
-                      )}
-                    </div>
+                    <time className="messages-row-time" dateTime={t.lastAt}>{formatTime(t.lastAt, locale, tr("messages.yesterday"))}</time>
+                    {t.listingCover && <img src={t.listingCover} alt={t.listingTitle} loading="lazy" decoding="async" width={52} height={52} className="messages-cover" />}
+
                   </div>
                 </li>
               ))}
@@ -579,7 +545,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                 onClick={() => { const t = threads.find((x) => x.id === menu.id); if (t) deleteThread(t); setMenu(null); }}
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
-                Fshij
+                {tr("common.delete")}
               </button>
             </div>
           </>
@@ -595,15 +561,15 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
 }
 
 
-function formatTime(iso: string) {
+function formatTime(iso: string, locale: string, yesterday: string) {
   const d = new Date(iso);
   const now = new Date();
   const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diffDays = Math.floor((startOfDay(now) - startOfDay(d)) / (1000 * 60 * 60 * 24));
-  if (diffDays <= 0) return d.toLocaleTimeString("sq-AL", { hour: "2-digit", minute: "2-digit" });
-  if (diffDays === 1) return "Dje";
-  if (diffDays < 7) return d.toLocaleDateString("sq-AL", { weekday: "long" });
-  return d.toLocaleDateString("sq-AL", { day: "numeric", month: "short" });
+  if (diffDays <= 0) return d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  if (diffDays === 1) return yesterday;
+  if (diffDays < 7) return d.toLocaleDateString(locale, { weekday: "long" });
+  return d.toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
 type ProfileResult = { id: string; name: string | null; avatar_url: string | null; username?: string | null; city?: string | null };
@@ -687,13 +653,13 @@ function NewMessage({ me }: { me: string }) {
           <button
             type="button"
             onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, view: "list", tab: "all" }) })}
-            aria-label="Mbyll"
+            aria-label={t("common.close")}
             className={`grid h-11 w-11 place-items-center rounded-full ${FOCUS_RING}`}
             style={{ backgroundColor: CREAM_SOFT }}
           >
             <X className="h-5 w-5" style={{ color: INK }} aria-hidden="true" />
           </button>
-          <h1 className="text-[18px] font-bold" style={{ color: INK }}>Mesazh i ri</h1>
+          <h1 className="text-[18px] font-bold" style={{ color: INK }}>{t("messages.new_message")}</h1>
         </header>
         <div className="px-5 pb-3">
           <label className="sr-only" htmlFor="new-message-search">{t("messages.search_user_label")}</label>
@@ -713,7 +679,7 @@ function NewMessage({ me }: { me: string }) {
           </div>
         </div>
         {!q.trim() && recent.length > 0 && (
-          <p className="px-5 pb-2 pt-2 text-xs font-semibold" style={{ color: INK_SECONDARY }}>Kontaktet e fundit</p>
+          <p className="px-5 pb-2 pt-2 text-xs font-semibold" style={{ color: INK_SECONDARY }}>{t("messages.recent_contacts")}</p>
         )}
         {loading ? (
           <div className="grid place-items-center py-10" role="status" aria-live="polite">
@@ -759,7 +725,7 @@ function NewMessage({ me }: { me: string }) {
 type MessageRow = { id: string; sender_id: string; content: string; created_at: string };
 
 function Thread({ id, me }: { id: string; me: string }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [info, setInfo] = useState<{
     otherName: string; otherAvatar: string; listingId: string; listingTitle: string; listingPrice: number | null; listingCover: string; isBuyer: boolean;
   } | null>(null);
@@ -771,6 +737,7 @@ function Thread({ id, me }: { id: string; me: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputBarRef = useRef<HTMLFormElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const chatPageRef = useRef<HTMLDivElement>(null);
   const didInitialScroll = useRef(false);
   const nearBottomRef = useRef(true);
@@ -857,43 +824,19 @@ function Thread({ id, me }: { id: string; me: string }) {
     }
     const justSent = Date.now() - lastOwnSendRef.current < 1500;
     if (nearBottomRef.current || justSent) {
-      endRef.current?.scrollIntoView({ behavior: "smooth" });
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     }
   }, [msgs, loading]);
 
-  // Keyboard-aware chat container via visualViewport (iOS PWA).
-  // Keep the chat-page anchored to its parent (inset:0) and translate any
-  // keyboard occlusion into a `bottom` inset. Never override `height`/`top`,
-  // otherwise the container can exceed the clipped MobileShell and push the
-  // composer out of the visible area.
+  useChatViewport(chatPageRef, scrollRef, inputBarRef, nearBottomRef);
+
+  // Expand only the composer, never the document or whole application.
   useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const update = () => {
-      const page = chatPageRef.current;
-      if (!page) return;
-      const keyboard = Math.max(
-        0,
-        window.innerHeight - vv.height - vv.offsetTop,
-      );
-      page.style.bottom = keyboard > 0 ? `${keyboard}px` : "";
-      const el = scrollRef.current;
-      if (el && nearBottomRef.current) el.scrollTop = el.scrollHeight;
-    };
-    update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
-    return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
-      const page = chatPageRef.current;
-      if (page) {
-        page.style.bottom = "";
-        page.style.height = "";
-        page.style.top = "";
-      }
-    };
-  }, []);
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = "0px";
+    el.style.height = `${Math.min(116, Math.max(46, el.scrollHeight))}px`;
+  }, [input]);
 
 
   const send = async (e: React.FormEvent) => {
@@ -916,7 +859,7 @@ function Thread({ id, me }: { id: string; me: string }) {
     <MobileShell fixed>
       <div
         ref={chatPageRef}
-        className="chat-page"
+        className="chat-page rroba-chat"
         style={{
           position: "absolute",
           top: 0,
@@ -930,15 +873,14 @@ function Thread({ id, me }: { id: string; me: string }) {
         }}
       >
         <header
-          className="flex items-center gap-3 px-4 py-3"
+          className="messages-chat-header"
           style={{
             backgroundColor: SURFACE,
             borderBottom: `1px solid ${DIVIDER}`,
             flexShrink: 0,
-            paddingTop: "calc(env(safe-area-inset-top) + 12px)",
           }}
         >
-          <BackButton onClick={() => window.history.back()} />
+          <BackButton label={t("common.back")} onClick={() => window.history.back()} />
           {info ? (
             <>
               <img
@@ -950,25 +892,9 @@ function Thread({ id, me }: { id: string; me: string }) {
                 style={{ backgroundColor: CREAM_SOFT }}
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold" style={{ color: INK }}>{info.otherName}</p>
+                <p className="messages-chat-name truncate" style={{ color: INK }}>{info.otherName}</p>
               </div>
-              {info.listingCover && (
-                <Link
-                  to="/product/$id"
-                  params={{ id: info.listingId }}
-                  aria-label={`Shiko artikullin ${info.listingTitle}`}
-                  className={`grid h-11 w-11 place-items-center rounded-lg ${FOCUS_RING}`}
-                >
-                  <img
-                    src={info.listingCover}
-                    alt=""
-                    loading="eager"
-                    decoding="async"
-                    className="h-9 w-9 rounded-lg object-cover"
-                    style={{ backgroundColor: CREAM_SOFT }}
-                  />
-                </Link>
-              )}
+
             </>
           ) : (
             <>
@@ -981,14 +907,13 @@ function Thread({ id, me }: { id: string; me: string }) {
           )}
         </header>
 
-        <div style={{ flexShrink: 0, padding: "12px 16px 0" }}>
-          {info ? (
+        <div className="messages-product-context">
+          {info?.listingId ? (
             <Link
               to="/product/$id"
               params={{ id: info.listingId }}
               aria-label={t("messages.listing_aria").replace("{title}", info.listingTitle)}
-              className={`flex items-center gap-3 rounded-xl p-2.5 ${FOCUS_RING}`}
-              style={{ backgroundColor: CREAM_SOFT }}
+              className={`messages-product-row ${FOCUS_RING}`}
             >
               {info.listingCover ? (
                 <img
@@ -996,21 +921,22 @@ function Thread({ id, me }: { id: string; me: string }) {
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="h-12 w-12 rounded-lg object-cover"
+                  className="messages-product-image"
                   style={{ backgroundColor: DIVIDER }}
                 />
               ) : (
-                <div className="h-12 w-12 rounded-lg" style={{ backgroundColor: DIVIDER }} aria-hidden="true" />
+                <div className="messages-product-image" style={{ backgroundColor: CREAM_SOFT }} aria-hidden="true" />
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold" style={{ color: INK }}>{info.listingTitle}</p>
+                <p className="messages-product-title truncate" style={{ color: INK }}>{info.listingTitle}</p>
                 {info.listingPrice != null && <p className="text-sm" style={{ color: INK_SECONDARY }}>{info.listingPrice} €</p>}
               </div>
+              <ChevronRight size={20} strokeWidth={1.7} aria-hidden="true" />
             </Link>
-          ) : (
+          ) : loading ? (
             <div
               aria-hidden="true"
-              className="flex items-center gap-3 rounded-xl p-2.5"
+              className="messages-product-row"
               style={{ backgroundColor: CREAM_SOFT, height: 72 }}
             >
               <div className="h-12 w-12 rounded-lg" style={{ backgroundColor: DIVIDER }} />
@@ -1019,11 +945,12 @@ function Thread({ id, me }: { id: string; me: string }) {
                 <div className="h-3 w-1/4 rounded" style={{ backgroundColor: DIVIDER }} />
               </div>
             </div>
-          )}
+          ) : null}
         </div>
 
         <div
           ref={scrollRef}
+          className="messages-history"
           role="log"
           aria-live="polite"
           aria-label={t("messages.messages_thread_aria")}
@@ -1052,19 +979,18 @@ function Thread({ id, me }: { id: string; me: string }) {
               {t("messages.start_conversation")}
             </div>
           ) : (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-2">
               {msgs.map((m, i) => {
                 const mine = m.sender_id === me;
                 const showTime = i === msgs.length - 1 || new Date(msgs[i + 1].created_at).getTime() - new Date(m.created_at).getTime() > 5 * 60 * 1000;
                 return (
                   <div key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
                     <div
-                      className="max-w-[80%] px-3.5 py-2 text-sm"
+                      className="messages-bubble"
                       style={{
                         backgroundColor: mine ? "var(--primary)" : CREAM_SOFT,
-                        color: mine ? "#ffffff" : INK,
-                        borderRadius: mine ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
-                        border: mine ? "none" : `1px solid ${DIVIDER}`,
+                        color: mine ? "var(--primary-foreground)" : INK,
+                        borderRadius: 20,
                         overflowWrap: "anywhere",
                         wordBreak: "break-word",
                         whiteSpace: "pre-wrap",
@@ -1074,8 +1000,8 @@ function Thread({ id, me }: { id: string; me: string }) {
                       {m.content}
                     </div>
                     {showTime && (
-                      <span className="mt-0.5 px-1 text-[10px]" style={{ color: INK_SECONDARY }}>
-                        <time dateTime={m.created_at}>{formatTime(m.created_at)}</time>
+                      <span className="mt-1 px-1 text-[12px]" style={{ color: INK_SECONDARY }}>
+                        <time dateTime={m.created_at}>{formatTime(m.created_at, locale, t("messages.yesterday"))}</time>
                       </span>
                     )}
                   </div>
@@ -1090,17 +1016,13 @@ function Thread({ id, me }: { id: string; me: string }) {
           ref={inputBarRef}
           onSubmit={send}
           aria-busy={sending}
-          style={{
-            flexShrink: 0,
-            backgroundColor: SURFACE,
-            borderTop: `1px solid ${DIVIDER}`,
-            padding: "12px 12px calc(env(safe-area-inset-bottom) + 12px)",
-            willChange: "transform",
-          }}
+          className="messages-composer"
         >
           <label htmlFor="thread-composer" className="sr-only">{t("messages.write_aria")}</label>
-          <div className="flex items-center gap-2">
-            <input
+          <div className="messages-input-shell">
+            <textarea
+              ref={composerRef}
+              rows={1}
               id="thread-composer"
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -1108,19 +1030,23 @@ function Thread({ id, me }: { id: string; me: string }) {
               aria-label={t("messages.write_aria")}
               enterKeyHint="send"
               disabled={sending}
-              className={`flex-1 rounded-full px-4 ${FOCUS_RING}`}
-              style={{ backgroundColor: CREAM_SOFT, color: INK, fontSize: 16, height: 44, border: `1px solid ${DIVIDER}` }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  inputBarRef.current?.requestSubmit();
+                }
+              }}
+              className="messages-text-input"
             />
             <button
               type="submit"
               disabled={!input.trim() || sending}
               aria-label={t("messages.send_aria")}
-              className={`grid h-11 w-11 place-items-center rounded-full transition-transform active:scale-[0.97] disabled:opacity-40 disabled:active:scale-100 ${FOCUS_RING}`}
-              style={{ backgroundColor: "var(--primary)" }}
+              className={`messages-send ${FOCUS_RING}`}
             >
               {sending
-                ? <Loader2 className="h-4 w-4 animate-spin" style={{ color: "#ffffff" }} aria-hidden="true" />
-                : <Send className="h-4 w-4" style={{ color: "#ffffff" }} aria-hidden="true" />}
+                ? <Loader2 className="h-4 w-4 animate-spin" style={{ color: "var(--primary-foreground)" }} aria-hidden="true" />
+                : <ArrowUp className="h-5 w-5" style={{ color: "var(--primary-foreground)" }} aria-hidden="true" />}
             </button>
           </div>
         </form>
