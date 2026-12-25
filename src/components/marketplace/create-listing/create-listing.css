@@ -1,0 +1,19 @@
+/* Create-only overrides: global typography and all other pages remain unchanged. */
+.create-listing.create-listing.create-listing.create-listing h1,
+.create-listing-category.create-listing-category.create-listing-category.create-listing-category h1 {
+  font-size: 28px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+}
+.create-listing input[data-price] {
+  font-size: 28px !important;
+}
+.create-listing input:not([type="file"]),
+.create-listing textarea,
+.create-listing [role="radio"],
+.create-listing-sheet button[aria-pressed] {
+  border-radius: 12px;
+}
+.create-listing [data-photo-guide] img {
+  background: var(--muted);
+}

@@ -12,3 +12,4 @@
 - Keep shared typography roles in `src/styles.css`; mark branding, editorial headings, product titles and profile handles explicitly so global UI defaults remain readable without changing behavior.
 - Listing filters (text, brands, category, size, price…) are applied only through `applyListingFilters` in `src/lib/listing-search.ts`, and filter state on `/search` and the category results page lives in URL search params, so every list filters identically and survives back navigation.
 - Category photo shortcuts on `/search` are defined only in `src/lib/explore-shortcuts.ts` as views over `CATEGORY_TAXONOMY` and stored listing values, so shortcuts never introduce categories or sizes the database does not have.
+- Keep Create Listing presentation and navigation in `src/components/marketplace/create-listing`; reuse stored category values and existing publication logic without changing shared Edit/Explore pickers, to isolate selling-only redesigns.

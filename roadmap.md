@@ -1,5 +1,5 @@
 # Current work
 
-- [x] Rebuild Explore landing, fashion browsing and category results from PDF illustrations 03–10.
-- [x] Update Explore brand, size and complete-filter sheets with real counts, sorting, colors and back handling.
-- [x] Verify mobile flows, translations, typecheck, tests and production build; save implementation screenshots.
+- [x] Redesign only /sell into the three-step flow from illustrations 14–18, preserving fields and publication.
+- [x] Add create-only category search and attribute sheets, original photo guide, preview and discard protection.
+- [x] Verify mobile flows, publication with browser-only mocks, categories, translations, tests, typecheck and build; save screenshots.
