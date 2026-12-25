@@ -57,7 +57,13 @@ export function sizeContext(item: Partial<Candidate> & Interest): string {
     item.category === "Këpucë" || /kepuce/i.test(normalizeInterest(item.subcategory ?? ""));
   if (shoes) return child ? "child-shoes" : "adult-shoes";
   if (child) return "child-clothing";
-  if (item.category === "Veshje" || item.category === "Outdoor & sport") return "adult-clothing";
+  if (
+    item.category === "Veshje" ||
+    (item.category === "Outdoor & sport" &&
+      /^veshje/i.test(normalizeInterest(item.subcategory ?? "")))
+  )
+    return "adult-clothing";
+  if (item.category === "Outdoor & sport") return `${item.category}:${item.subcategory ?? ""}`;
   return item.category ?? "";
 }
 export function similarity(item: Candidate, source: Signal["item"]): number {

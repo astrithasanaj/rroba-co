@@ -3,6 +3,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { RECOMMENDATION_CONFIG as C } from "./recommendation-config";
+import { isSafeMarketplaceIntent } from "./recommendation-intent";
 import {
   emptyHistory,
   rankRecommendations,
@@ -20,7 +21,8 @@ const intentSchema = z
     minPrice: z.number().min(0).max(1_000_000).optional(),
     maxPrice: z.number().min(0).max(1_000_000).optional(),
   })
-  .strict();
+  .strict()
+  .refine(isSafeMarketplaceIntent, "Unsupported marketplace interest");
 export const getForYouRecommendations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -44,6 +46,7 @@ export const getForYouRecommendations = createServerFn({ method: "GET" })
     const history = emptyHistory();
     history.saves = inputs.saves;
     history.likes = inputs.likes;
+    if (!inputs.candidates.length) return { userId: context.userId, items: [] as Candidate[] };
     if (C.collectBehavior)
       for (const r of inputs.interests) {
         const item = r.item;
@@ -94,4 +97,20 @@ export const recordRecommendationInterest = createServerFn({ method: "POST" })
     });
     if (error) return false;
     return recorded;
+  });
+export const validateForYouRecommendations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z
+      .object({ ids: z.array(z.uuid()).max(70) })
+      .strict()
+      .parse(data),
+  )
+  .handler(async ({ context, data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const { data: ids, error } = await context.supabase.rpc("home_recommendation_eligible_ids", {
+      _ids: data.ids,
+    });
+    if (error) throw new Error("Eligibility check unavailable");
+    return { userId: context.userId, requested: data.ids, eligible: ids ?? [] };
   });

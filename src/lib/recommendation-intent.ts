@@ -1,5 +1,8 @@
 import { CATEGORY_TAXONOMY } from "./category-taxonomy";
 import { normalizeInterest, type Interest } from "./recommendation-ranking";
+export function isSafeMarketplaceIntent(intent: Interest): boolean {
+  return Object.values(intent).every(value => typeof value !== "string" || !/[@+]|\d[\d\s().-]{6,}|https?:|:\/\//i.test(value));
+}
 /** Match only known marketplace vocabulary; never keep the original query. */
 export function structuredSearchIntent(
   text: string,

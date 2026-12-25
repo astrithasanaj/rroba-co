@@ -9,11 +9,16 @@ import {
   stableOrganicSnapshot,
   normalizeInterest,
 } from "../lib/recommendation-ranking";
-import { structuredSearchIntent } from "../lib/recommendation-intent";
+import { structuredSearchIntent, isSafeMarketplaceIntent } from "../lib/recommendation-intent";
 import { RECOMMENDATION_CONFIG as C } from "../lib/recommendation-config";
 import { INVENTORY, NOW, PROFILES, fixture, profile, signal } from "./recommendation-fixtures";
 import { mergeHomeFeed } from "../lib/home-feed";
 describe("For-you recommendation rules", () => {
+  it("rejects personal identifiers even when a selected brand contains them", () => {
+    expect(isSafeMarketplaceIntent({ brand: "person@example.com" })).toBe(false);
+    expect(isSafeMarketplaceIntent({ brand: "+38344123456" })).toBe(false);
+    expect(isSafeMarketplaceIntent({ category: "Këpucë", brand: "Adidas", size: "42.5" })).toBe(true);
+  });
   it("centralizes the seven requested weights and disables undisclosed collection", () => {
     expect(C.weights).toEqual({
       saves: 0.25,

@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { getForYouRecommendations } from "@/lib/recommendations.functions";
+import { getForYouRecommendations, validateForYouRecommendations } from "@/lib/recommendations.functions";
 import { RECOMMENDATION_CONFIG } from "@/lib/recommendation-config";
 import { isRecommendationEligible, stableOrganicSnapshot } from "@/lib/recommendation-ranking";
 
@@ -279,6 +279,7 @@ function HomePage() {
   const uid = user?.id ?? null;
   const uidKey = uid ?? "anonymous";
   const fetchRecommendations = useServerFn(getForYouRecommendations);
+  const checkEligibility = useServerFn(validateForYouRecommendations);
   // Update only Home identity and recommendation caches on account changes.
   useEffect(() => {
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -286,6 +287,8 @@ function HomePage() {
       if (next !== uid) {
         void queryClient.cancelQueries({ queryKey: ["home-for-you", uidKey] });
         queryClient.removeQueries({ queryKey: ["home-for-you", uidKey] });
+        void queryClient.cancelQueries({ queryKey: ["home-for-you-eligibility", uidKey] });
+        queryClient.removeQueries({ queryKey: ["home-for-you-eligibility", uidKey] });
       }
     });
     return () => subscription.subscription.unsubscribe();
@@ -369,6 +372,28 @@ function HomePage() {
       }
     },
   });
+
+  const eligibilityQuery = useQuery({
+    queryKey: ["home-for-you-eligibility", uidKey, RECOMMENDATION_CONFIG.version] as const,
+    enabled: !!uid && recommendationQuery.data !== undefined,
+    staleTime: 0,
+    retry: false,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      const ids = (queryClient.getQueryData<ListingView[]>(["home-for-you", uidKey, RECOMMENDATION_CONFIG.version]) ?? []).map(item => item.id).slice(0, 70);
+      // A just-computed snapshot was already checked by the ranking query.
+      const updated = queryClient.getQueryState(["home-for-you", uidKey, RECOMMENDATION_CONFIG.version])?.dataUpdatedAt ?? 0;
+      if (!ids.length || Date.now() - updated < 1000) return { userId: uid, requested: ids, eligible: ids };
+      return checkEligibility({ data: { ids } });
+    },
+  });
+  useEffect(() => {
+    const validation = eligibilityQuery.data;
+    if (!validation || validation.userId !== uid) return;
+    const rejected = new Set(validation.requested.filter(id => !validation.eligible.includes(id)));
+    if (rejected.size) queryClient.setQueryData<ListingView[]>(["home-for-you", uidKey, RECOMMENDATION_CONFIG.version], previous => previous?.filter(item => !rejected.has(item.id)));
+  }, [eligibilityQuery.data, uid, uidKey, queryClient]);
 
   // Following feed.
   const followingQuery = useQuery({
