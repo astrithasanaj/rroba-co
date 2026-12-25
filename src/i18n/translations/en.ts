@@ -181,6 +181,16 @@ export const en: TranslationSchema = {
     ratings_count: "{n} ratings",
     view_profile: "View profile",
     similar_items: "Similar items",
+    share_send_rroba: "Send with Rroba",
+    share_with: "Share with...",
+    share_copy_link: "Copy link",
+    share_link_copied: "Link copied!",
+    share_message_copied: "Link copied! Paste it into a conversation.",
+    share_sign_in: "Sign in to continue",
+    share_report: "Report",
+    viewer_title: "Product photographs",
+    viewer_open: "View image {n} fullscreen",
+    viewer_failed: "This image could not be loaded.",
   },
 
 search: {

@@ -182,6 +182,16 @@ export const sq = {
     ratings_count: "{n} vlerësime",
     view_profile: "Shiko profilin",
     similar_items: "Artikuj të ngjashëm",
+    share_send_rroba: "Dërgo me Rroba",
+    share_with: "Shpërndaj me...",
+    share_copy_link: "Kopjo lidhjen",
+    share_link_copied: "Lidhja u kopjua!",
+    share_message_copied: "Lidhja u kopjua! Ngjite në një bisedë.",
+    share_sign_in: "Identifikohu për të vazhduar",
+    share_report: "Raporto",
+    viewer_title: "Fotografitë e produktit",
+    viewer_open: "Shiko fotografinë {n} në ekran të plotë",
+    viewer_failed: "Kjo fotografi nuk mund të ngarkohej.",
   },
 
 search: {

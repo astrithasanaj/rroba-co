@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft,
@@ -40,12 +40,17 @@ import { useTranslation } from "@/i18n";
 import { tCategory } from "@/i18n/tCategory";
 
 export const Route = createFileRoute("/product/$id")({
-  component: () => (
-    <SwipeBackWrapper className="product-page-root">
-      <ProductDetail />
-    </SwipeBackWrapper>
-  ),
+  component: ProductRoute,
 });
+
+function ProductRoute() {
+  const { id } = useParams({ from: "/product/$id" });
+  return (
+    <SwipeBackWrapper className="product-page-root">
+      <ProductDetail key={id} />
+    </SwipeBackWrapper>
+  );
+}
 
 // Delte klasse-strenger for konsekvent stil
 const ICON_BTN =
@@ -77,21 +82,23 @@ function ProductDetail() {
 
   const [moreOpen, setMoreOpen] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
+  const activeRef = useRef(true);
   const { likes, saves, toggleLike, toggleSave } = useUserCollections();
 
   useEffect(() => {
-    getCurrentUserId().then((id) => setMe(id));
+    activeRef.current = true;
+    getCurrentUserId().then((id) => { if (activeRef.current) setMe(id); });
+    return () => { activeRef.current = false; };
   }, []);
 
   const listingQuery = useQuery({
     queryKey: productListingKey(id),
     queryFn: () => fetchProductListing(id),
     staleTime: PRODUCT_LISTING_STALE_MS,
-    placeholderData: (prev) => prev,
   });
 
   const listingData = listingQuery.data;
-  const listing = listingData && listingData !== "unavailable" ? listingData : null;
+  const listing = listingData && listingData !== "unavailable" && listingData.id === id ? listingData : null;
 
   // Selger og "lignende" hentes parallelt så snart listing-raden finnes.
   // Selgeren bruker samme key/fetcher som profilsiden og profil-prefetch,
@@ -101,16 +108,14 @@ function ProductDetail() {
     queryFn: () => fetchPublicProfile(listing!.user_id),
     enabled: !!listing?.user_id,
     staleTime: 60_000,
-    placeholderData: (prev) => prev,
   });
-  const seller = sellerQuery.data ?? null;
+  const seller = sellerQuery.data?.id === listing?.user_id ? sellerQuery.data : null;
 
   const similarQuery = useQuery({
     queryKey: ["product-similar", listing?.category ?? null, id] as const,
     queryFn: () => fetchSimilarListings(listing!.category, id),
     enabled: !!listing?.category,
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
   });
   const similar = similarQuery.data ?? [];
 
@@ -118,7 +123,6 @@ function ProductDetail() {
     queryKey: ["product-like-info", id] as const,
     queryFn: () => getListingLikeInfo({ data: { listingId: id } }),
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
   });
   const likeInfo = likeInfoQuery.data ?? EMPTY_LIKE_INFO;
 
@@ -148,6 +152,7 @@ function ProductDetail() {
       .eq("listing_id", listing.id)
       .eq("buyer_id", me)
       .maybeSingle();
+    if (!activeRef.current) return;
     let convId = existing?.id;
     if (!convId) {
       const { data: created, error } = await supabase
@@ -155,6 +160,7 @@ function ProductDetail() {
         .insert({ listing_id: listing.id, buyer_id: me, seller_id: listing.user_id })
         .select("id")
         .single();
+      if (!activeRef.current) return;
       if (error) {
         toast.error(error.message);
         return;
@@ -174,7 +180,7 @@ function ProductDetail() {
   if (loading && !listing) {
     return (
       <MobileShell>
-        <div className="product-detail-page" aria-hidden="true">
+        <div className="product-detail-page" aria-hidden="true" data-testid="product-loading">
           <div className="product-gallery-placeholder animate-pulse bg-muted" />
           <div className="px-4 pt-4">
             <div className="flex justify-between gap-4"><div className="h-7 w-2/3 rounded bg-muted" /><div className="h-7 w-16 rounded bg-muted" /></div>
@@ -231,7 +237,7 @@ function ProductDetail() {
     <MobileShell>
       <div className="product-detail-page">
       <div className="product-gallery relative">
-        <ImageGallery images={images} alt={listing.title} presentation="product" />
+        <ImageGallery images={images} alt={listing.title} presentation="product" fullscreen />
         <div className="product-floating-controls absolute inset-x-0 z-20 flex items-center justify-between px-3">
           <button type="button" onClick={() => window.history.back()} aria-label={t("common.back")} className={`${ICON_BTN} product-floating-button`}>
             <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" />
@@ -301,6 +307,12 @@ function ProductDetail() {
       )}
 
       {/* Seller profile card */}
+      {!seller && sellerQuery.isPending && listing.user_id && (
+        <div className="product-seller-row flex items-center gap-3 border-b border-border py-3" aria-hidden="true" data-testid="product-seller-loading">
+          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-muted" />
+          <div className="min-w-0 flex-1"><div className="h-5 w-28 animate-pulse rounded bg-muted" /><div className="mt-2 h-3 w-20 animate-pulse rounded bg-muted" /></div>
+        </div>
+      )}
       {seller && (
         <Link
           to="/user/$id"
@@ -365,7 +377,7 @@ function ProductDetail() {
         </section>
       )}
 
-      {/* Persistent product actions; existing bottom navigation stays visible. */}
+      {/* Product-only persistent actions, above the device safe area. */}
       <div
         className="product-action-bar flex items-center gap-2 border-t px-4 py-3"
         style={{ backgroundColor: "var(--brand-surface)", borderColor: "var(--brand-border)" }}

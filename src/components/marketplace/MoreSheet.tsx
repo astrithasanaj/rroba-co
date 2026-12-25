@@ -64,13 +64,13 @@ export function MoreSheet({
 
   const sendWithApp = async () => {
     if (!reporterId) {
-      toast.error("Identifikohu për të vazhduar");
+      toast.error(t("product.share_sign_in"));
       return;
     }
     const text = `${productTitle} — ${productUrl}`;
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Lidhja u kopjua! Ngjite në një bisedë.");
+      toast.success(t("product.share_message_copied"));
     } catch {}
     close();
   };
@@ -80,7 +80,7 @@ export function MoreSheet({
       if (navigator.share) await navigator.share({ url: productUrl, title: productTitle });
       else {
         await navigator.clipboard.writeText(productUrl);
-        toast.success("Lidhja u kopjua!");
+        toast.success(t("product.share_link_copied"));
       }
     } catch {}
     close();
@@ -89,7 +89,7 @@ export function MoreSheet({
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(productUrl);
-      toast.success("Lidhja u kopjua!");
+      toast.success(t("product.share_link_copied"));
     } catch {}
     close();
   };
@@ -134,7 +134,7 @@ export function MoreSheet({
               <button
                 type="button"
                 onClick={close}
-                aria-label="Kthehu"
+                aria-label={t("common.back")}
                 className="absolute left-4 top-4 grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
                 style={{
                   width: 36,
@@ -144,14 +144,14 @@ export function MoreSheet({
                 <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
               </button>
               <h2 className="text-base font-bold" style={{ color: INK }}>
-                Më shumë
+                {t("product.more")}
               </h2>
             </div>
             <div style={{ height: 1, backgroundColor: DIVIDER }} />
 
             <Row
               onClick={sendWithApp}
-              label="Dërgo me Rroba"
+              label={t("product.share_send_rroba")}
               icon={
                 <span
                   className="grid h-7 w-7 place-items-center rounded-md"
@@ -162,13 +162,13 @@ export function MoreSheet({
               }
             />
             <Divider />
-            <Row onClick={shareNative} label="Ndaj me..." icon={<Share size={20} color={INK} strokeWidth={1.5} />} />
+            <Row onClick={shareNative} label={t("product.share_with")} icon={<Share size={20} color={INK} strokeWidth={1.5} />} />
             <Divider />
-            <Row onClick={copyLink} label="Kopjo lidhjen" icon={<Link2 size={20} color={INK} strokeWidth={1.5} />} />
+            <Row onClick={copyLink} label={t("product.share_copy_link")} icon={<Link2 size={20} color={INK} strokeWidth={1.5} />} />
             <Divider />
             <Row
               onClick={() => setView("report")}
-              label="Raporto"
+              label={t("product.share_report")}
               labelColor={RED}
               icon={<Flag size={20} color={RED} strokeWidth={1.5} />}
             />

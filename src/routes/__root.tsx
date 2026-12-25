@@ -142,6 +142,7 @@ function RootComponent() {
         : undefined,
   });
   const hideBottomNav =
+    /^\/product\/[^/]+\/?$/.test(pathname) ||
     pathname === "/sell" ||
     pathname === "/onboarding" ||
     pathname === "/blocked" ||
