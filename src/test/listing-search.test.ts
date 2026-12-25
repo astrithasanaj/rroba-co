@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   brandClauses,
+  colorClauses,
   buildBrandIndex,
   parseSearchText,
   suggestBrands,
@@ -93,5 +94,14 @@ describe("brand suggestions", () => {
     const [s] = suggestBrands(index, "xhaketa zara", []);
     expect(s?.brand.name).toBe("Zara");
     expect(s?.rest).toBe("xhaketa");
+  });
+});
+
+describe("color filter", () => {
+  it("keeps selected colors as alternatives and matches stored multi-color values", () => {
+    expect(colorClauses(["Blu", "E kuqe", "Blu"])).toEqual([
+      'color.ilike."%Blu%"',
+      'color.ilike."%E kuqe%"',
+    ]);
   });
 });

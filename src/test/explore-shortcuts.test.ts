@@ -89,6 +89,10 @@ describe("size filter", () => {
     expect(sizeGroupsFor("Fëmijë", SHORTCUTS.vajza, ["Këpucë"]).map((g) => g.id)).toEqual(["shoes"]);
   });
 
+  it("has no size filter before a gender or category is selected", () => {
+    expect(sizeGroupsFor(null, null, [])).toEqual([]);
+  });
+
   it("has no size filter for bags, accessories and Të tjera", () => {
     expect(sizeGroupsFor("Femra", SHORTCUTS.canta, [])).toEqual([]);
     expect(sizeGroupsFor("Femra", SHORTCUTS.aksesore, [])).toEqual([]);

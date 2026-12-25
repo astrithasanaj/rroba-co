@@ -158,10 +158,11 @@ const SHOE_TYPES = new Set(["Këpucë", "Këpucë sportive"]);
  * are separate groups and never merged; an empty result means size does not apply.
  */
 export function sizeGroupsFor(
-  tab: GenderTab,
+  tab: GenderTab | null,
   shortcut: Shortcut | null,
   subcategoryLabels: string[],
 ): SizeGroup[] {
+  if (!tab) return [];
   const suffix = tab === "Fëmijë" ? "kids" : tab === "Meshkuj" ? "meshkuj" : "femra";
   const clothing: SizeGroup = {
     id: "clothing",

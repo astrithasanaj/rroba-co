@@ -309,6 +309,20 @@ export function sizeClauses(sizes: string[]): string[] {
   return clauses;
 }
 
+/** Selected colors are alternatives; a listing may store two colors comma-separated. */
+export function colorClauses(colors: string[]): string[] {
+  const seen = new Set<string>();
+  const clauses: string[] = [];
+  for (const raw of colors) {
+    const color = raw.trim();
+    const key = color.toLowerCase();
+    if (!color || seen.has(key)) continue;
+    seen.add(key);
+    clauses.push(`color.ilike.${quote(`%${color.replace(/[%*\\"()]/g, "")}%`)}`);
+  }
+  return clauses;
+}
+
 /** Femra / Meshkuj tab: that gender or unisex fashion, plus every category that has no gender. */
 export function genderTabClauses(tab: "Femra" | "Meshkuj"): string[] {
   return [
@@ -332,6 +346,8 @@ export type ListingFilterInput = {
   size?: string;
   /** Several sizes are alternatives (38 OR 39). */
   sizes?: string[];
+  /** Color names stored by the sell form; several colors are alternatives. */
+  colors?: string[];
   condition?: string;
   city?: string;
   gender?: string;
@@ -375,6 +391,8 @@ export function applyListingFilters<T>(query: T, f: ListingFilterInput): T {
   if (f.size) q = q.ilike("size", exactPattern(f.size.trim()));
   const sizes = sizeClauses(f.sizes ?? []);
   if (sizes.length > 0) q = q.or(sizes.join(","));
+  const colors = colorClauses(f.colors ?? []);
+  if (colors.length > 0) q = q.or(colors.join(","));
   if (f.condition) q = q.eq("condition", f.condition);
   if (f.city) q = q.eq("city", f.city);
   if (f.gender) q = q.eq("gender", f.gender);

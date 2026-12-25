@@ -65,6 +65,7 @@ export function CategoryPickerSheet({
   initialGroupLabel,
   initialBucket = false,
   gender = "Femra",
+  zIndex = 60,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -74,6 +75,7 @@ export function CategoryPickerSheet({
   initialGroupLabel?: string;
   initialBucket?: boolean;
   gender?: Gender;
+  zIndex?: number;
 }) {
   const { t } = useTranslation();
   const [mounted, setMounted] = useState(open);
@@ -252,7 +254,7 @@ export function CategoryPickerSheet({
         background: BG,
         display: "flex",
         flexDirection: "column",
-        zIndex: 60,
+        zIndex,
         transform: visible ? "translateX(0)" : "translateX(100%)",
         transition: "transform 280ms cubic-bezier(0.25, 0.46, 0.45, 0.94)",
         willChange: "transform",

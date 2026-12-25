@@ -9,6 +9,9 @@ export type FilterChip = {
   /** Wording for the "remove this filter" action, e.g. "Hiq madhësinë L". */
   removeLabel: string;
   onRemove: () => void;
+  /** Opens the relevant selector when the label itself is tapped. */
+  onEdit?: () => void;
+  editLabel?: string;
 };
 
 export type CommonFilters = {
@@ -81,10 +84,12 @@ export function ActiveFilterChips({
   chips,
   onClearAll,
   className = "",
+  showClearAll = true,
 }: {
   chips: FilterChip[];
   onClearAll: () => void;
   className?: string;
+  showClearAll?: boolean;
 }) {
   const { t } = useTranslation();
   if (chips.length === 0) return null;
@@ -95,19 +100,34 @@ export function ActiveFilterChips({
       className={`flex flex-wrap items-center gap-2 ${className}`}
     >
       {chips.map((chip) => (
-        <button
+        <div
           key={chip.id}
-          type="button"
-          onClick={chip.onRemove}
-          aria-label={chip.removeLabel}
-          className="inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full py-1.5 pl-3.5 pr-2.5 text-[13px] font-semibold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2 active:bg-[color:var(--brand-rose-ink)]"
-          style={{ backgroundColor: "var(--brand-rose)" }}
+          className="inline-flex min-h-11 max-w-full items-center rounded-[12px]"
+          style={{
+            color: "var(--brand-rose)",
+            backgroundColor: "color-mix(in srgb, var(--brand-rose) 8%, var(--brand-surface))",
+            border: "1px solid color-mix(in srgb, var(--brand-rose) 45%, var(--brand-border))",
+          }}
         >
-          <span className="min-w-0 break-words text-left">{chip.label}</span>
-          <X aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-        </button>
+          <button
+            type="button"
+            onClick={chip.onEdit ?? chip.onRemove}
+            aria-label={chip.editLabel ?? chip.label}
+            className="min-w-0 rounded-l-[11px] py-2 pl-3 pr-2 text-left text-[14px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)]"
+          >
+            <span className="break-words">{chip.label}</span>
+          </button>
+          <button
+            type="button"
+            onClick={chip.onRemove}
+            aria-label={chip.removeLabel}
+            className="grid h-10 w-9 shrink-0 place-items-center rounded-r-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)]"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
+        </div>
       ))}
-      {chips.length > 1 && (
+      {showClearAll && chips.length > 1 && (
         <button
           type="button"
           onClick={onClearAll}
