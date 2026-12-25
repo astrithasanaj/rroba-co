@@ -8,9 +8,11 @@ import {
 type Props = {
   images: string[];
   alt: string;
+  /** Product-only presentation; other gallery consumers keep their existing layout. */
+  presentation?: "product";
 };
 
-export function ImageGallery({ images, alt }: Props) {
+export function ImageGallery({ images, alt, presentation }: Props) {
   const [active, setActive] = useState(0);
   const [zoomedIndex, setZoomedIndex] = useState<number | null>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -51,7 +53,7 @@ export function ImageGallery({ images, alt }: Props) {
   };
 
   return (
-    <div className="relative aspect-[4/5] w-full overflow-hidden">
+    <div className={presentation === "product" ? "product-image-gallery relative w-full overflow-hidden" : "relative aspect-[4/5] w-full overflow-hidden"}>
       <div
         ref={scrollerRef}
         onScroll={onScroll}
@@ -91,6 +93,7 @@ export function ImageGallery({ images, alt }: Props) {
                   src={src}
                   alt={`${alt} ${i + 1}`}
                   draggable={false}
+                  {...(presentation === "product" && i === 0 ? { fetchPriority: "high" as const } : {})}
                   className="h-full w-full object-cover"
                 />
               </TransformComponent>
@@ -99,7 +102,7 @@ export function ImageGallery({ images, alt }: Props) {
         ))}
       </div>
 
-      {multiple && (
+      {multiple && presentation !== "product" && (
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex gap-1">
           {images.map((_, i) => (
             <div
@@ -112,7 +115,10 @@ export function ImageGallery({ images, alt }: Props) {
         </div>
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-transparent to-background/40" />
+      {multiple && presentation === "product" && (
+        <div className="product-image-counter pointer-events-none absolute bottom-3 right-3" aria-live="polite" aria-atomic="true">{active + 1} / {images.length}</div>
+      )}
+      {presentation !== "product" && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-transparent to-background/40" />}
     </div>
   );
 }

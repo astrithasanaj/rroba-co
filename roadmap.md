@@ -1,5 +1,5 @@
 # Current work
 
-- [x] Redesign only /sell into the three-step flow from illustrations 14–18, preserving fields and publication.
-- [x] Add create-only category search and attribute sheets, original photo guide, preview and discard protection.
-- [x] Verify mobile flows, publication with browser-only mocks, categories, translations, tests, typecheck and build; save screenshots.
+- [x] Redesign only product detail to illustration 11, preserving actions, queries and image behavior.
+- [x] Verify four mobile sizes and safe browser-only product-action/navigation scenarios; review scope and pass 42 tests, TypeScript and production build.
+- [x] Save actual rendered screenshots and verification report, including unverified native and special-case scenarios. Keep the existing bottom menu as the user confirmed.

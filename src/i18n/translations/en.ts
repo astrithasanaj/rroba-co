@@ -147,6 +147,9 @@ export const en: TranslationSchema = {
   },
 
   product: {
+    description: "Description",
+    read_more: "Read more",
+    show_less: "Show less",
     message_seller: "Message seller",
     sold: "Sold",
     unavailable: "This item is no longer available.",

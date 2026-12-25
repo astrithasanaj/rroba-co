@@ -148,6 +148,9 @@ export const sq = {
   },
 
   product: {
+    description: "Përshkrimi",
+    read_more: "Lexo më shumë",
+    show_less: "Shfaq më pak",
     message_seller: "Shkruaj shitësit",
     sold: "Shitur",
     unavailable: "Ky artikull nuk është më i disponueshëm.",

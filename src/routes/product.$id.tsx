@@ -6,7 +6,9 @@ import {
   MessageCircle,
   Star,
   BadgeCheck,
-  MoreHorizontal,
+  Share,
+  MapPin,
+  ChevronRight,
   Heart,
   Bookmark,
 } from "lucide-react";
@@ -16,7 +18,8 @@ import { ImageGallery } from "@/components/marketplace/ImageGallery";
 import { ListingCard } from "@/components/marketplace/ListingCard";
 
 import { MoreSheet } from "@/components/marketplace/MoreSheet";
-import { ProductPageSkeleton } from "@/components/marketplace/Skeletons";
+import { COLOR_OPTIONS } from "@/components/marketplace/ColorPickerSheet";
+import "@/components/marketplace/product-detail.css";
 import { useUserCollections } from "@/lib/user-collections";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUserId } from "@/hooks/useCurrentUser";
@@ -38,7 +41,7 @@ import { tCategory } from "@/i18n/tCategory";
 
 export const Route = createFileRoute("/product/$id")({
   component: () => (
-    <SwipeBackWrapper>
+    <SwipeBackWrapper className="product-page-root">
       <ProductDetail />
     </SwipeBackWrapper>
   ),
@@ -46,7 +49,7 @@ export const Route = createFileRoute("/product/$id")({
 
 // Delte klasse-strenger for konsekvent stil
 const ICON_BTN =
-  "grid h-12 w-12 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2";
+  "product-icon-button grid place-items-center transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2";
 const META_TEXT_INK = { color: "var(--brand-ink)" } as const;
 const META_TEXT_MUTED = { color: "var(--brand-ink-muted)" } as const;
 
@@ -171,7 +174,17 @@ function ProductDetail() {
   if (loading && !listing) {
     return (
       <MobileShell>
-        <ProductPageSkeleton />
+        <div className="product-detail-page" aria-hidden="true">
+          <div className="product-gallery-placeholder animate-pulse bg-muted" />
+          <div className="px-4 pt-4">
+            <div className="flex justify-between gap-4"><div className="h-7 w-2/3 rounded bg-muted" /><div className="h-7 w-16 rounded bg-muted" /></div>
+            <div className="my-3 h-4 w-24 rounded bg-muted" />
+            {[0, 1, 2, 3].map((row) => <div key={row} className="flex h-11 items-center justify-between border-b border-border"><div className="h-4 w-20 rounded bg-muted" /><div className="h-4 w-16 rounded bg-muted" /></div>)}
+            <div className="mt-5 h-5 w-28 rounded bg-muted" />
+            <div className="mt-3 h-4 w-full rounded bg-muted" />
+            <div className="mt-6 flex items-center gap-3"><div className="h-12 w-12 rounded-full bg-muted" /><div className="h-5 w-28 rounded bg-muted" /></div>
+          </div>
+        </div>
       </MobileShell>
     );
   }
@@ -194,15 +207,16 @@ function ProductDetail() {
   }
 
   const meta: [string, string][] = [
-    [t("product.meta_category"), tCategory(listing.category, t)],
-    [t("product.meta_type"), listing.subcategory ? tCategory(listing.subcategory, t) : t("product.dash")],
-    [t("product.meta_brand"), listing.brand || t("product.dash")],
-    [t("product.meta_condition"), tCategory(listing.condition, t)],
+    [t("product.meta_brand"), listing.brand],
     [t("product.meta_size"), listing.size],
-    [t("product.meta_color"), listing.color ? tCategory(listing.color, t) : t("product.dash")],
-    [t("product.meta_gender"), tCategory(listing.gender, t)],
-    [t("product.meta_city"), listing.city || t("product.dash")],
-  ];
+    [t("product.meta_color"), listing.color ? listing.color.split(",").map((color) => tCategory(color.trim(), t)).join(", ") : ""],
+    [t("product.meta_condition"), tCategory(listing.condition, t)],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
+  const additionalMeta: [string, string][] = [
+    [t("product.meta_category"), tCategory(listing.category, t)],
+    [t("product.meta_type"), listing.subcategory ? tCategory(listing.subcategory, t) : ""],
+    [t("product.meta_gender"), listing.gender ? tCategory(listing.gender, t) : ""],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
 
   const images = listing.imageUrls.length ? listing.imageUrls : [listing.coverUrl];
   const isSold = listing.sold || listing.status === "sold";
@@ -215,155 +229,62 @@ function ProductDetail() {
 
   return (
     <MobileShell>
-      {/* Fixed header */}
-      <div
-        className="fixed top-0 left-1/2 z-50 flex w-full max-w-[480px] -translate-x-1/2 items-center justify-between border-b px-4 py-3"
-        style={{ backgroundColor: "var(--brand-surface)", borderColor: "var(--brand-border)" }}
-      >
-        <button
-          type="button"
-          onClick={() => window.history.back()}
-          aria-label={t("common.back")}
-          className={ICON_BTN}
-          style={{
-          }}
-        >
-          <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} aria-hidden="true" />
-        </button>
-        <div className="min-w-0 flex-1 px-2 text-center">
-          <h1 className="type-product truncate" style={META_TEXT_INK}>
-            {listing.title}
-          </h1>
-          <p className="text-sm font-semibold" style={{ color: "var(--brand-rose)" }}>
-            €{listing.price}
-          </p>
+      <div className="product-detail-page">
+      <div className="product-gallery relative">
+        <ImageGallery images={images} alt={listing.title} presentation="product" />
+        <div className="product-floating-controls absolute inset-x-0 z-20 flex items-center justify-between px-3">
+          <button type="button" onClick={() => window.history.back()} aria-label={t("common.back")} className={`${ICON_BTN} product-floating-button`}>
+            <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => setMoreOpen(true)} aria-label={t("common.share")} className={`${ICON_BTN} product-floating-button`}>
+            <Share size={22} strokeWidth={1.7} aria-hidden="true" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setMoreOpen(true)}
-          aria-label={t("product.more")}
-          className={ICON_BTN}
-        >
-          <MoreHorizontal size={22} color="var(--brand-ink)" strokeWidth={1.6} aria-hidden="true" />
-        </button>
       </div>
-
-      {/* Spacer for fixed header */}
-      <div className="h-16" />
-
-      {/* Seller info row */}
-      <div
-        className="flex items-center gap-3 border-b px-[18px] py-3"
-        style={{ borderColor: "var(--brand-border)" }}
-        aria-hidden={seller ? undefined : "true"}
-      >
-        {seller ? (
-          <>
-            <img
-              src={
-                seller.avatar_url ||
-                `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(seller.name || "U")}`
-              }
-              alt=""
-              aria-hidden="true"
-              className="h-9 w-9 shrink-0 rounded-full object-cover"
-            />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold" style={META_TEXT_INK}>
-                {seller.name || t("product.user_fallback")}
-              </p>
-              <p className="text-xs" style={META_TEXT_MUTED}>
-                {listing.city || "—"}
-              </p>
-            </div>
-          </>
-        ) : (
-          <div className="flex items-center gap-3" aria-hidden="true">
-            <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--brand-border)]" />
-            <div className="min-w-0">
-              <div className="h-5 w-24 rounded bg-[var(--brand-border)]" />
-              <div className="mt-1 h-4 w-16 rounded bg-[var(--brand-border)]" />
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Image gallery */}
-      <ImageGallery images={images} alt={listing.title} />
 
       {/* Sold banner */}
       {isSold && (
         <div
           className="w-full px-5 py-3 text-center text-sm font-bold"
-          style={{ backgroundColor: "var(--brand-rose)", color: "#ffffff" }}
+          style={{ backgroundColor: "var(--brand-rose)", color: "var(--primary-foreground)" }}
         >
           {t("product.is_sold_banner")}
         </div>
       )}
 
-      {/* Inline action bar */}
-      <div
-        className="flex items-center gap-3 border-b px-[18px] py-3"
-        style={{ backgroundColor: "var(--brand-surface)", borderColor: "var(--brand-border)" }}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            if (!me) return navigate({ to: "/auth" });
-            toggleLike(listing.id);
-          }}
-          aria-label={likes.has(listing.id) ? t("product.unlike") : t("product.like")}
-          aria-pressed={likes.has(listing.id)}
-          className={`${ICON_BTN} border`}
-          style={{ borderColor: "var(--brand-border)" }}
-        >
-          <Heart
-            size={22}
-            strokeWidth={1.5}
-            color="var(--brand-rose)"
-            fill={likes.has(listing.id) ? "var(--brand-rose)" : "none"}
-            aria-hidden="true"
-          />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!me) return navigate({ to: "/auth" });
-            toggleSave(listing.id);
-          }}
-          aria-label={saves.has(listing.id) ? t("product.unsave") : t("product.save")}
-          aria-pressed={saves.has(listing.id)}
-          className={ICON_BTN}
-        >
-          <Bookmark
-            size={22}
-            strokeWidth={1.5}
-            color="var(--brand-ink)"
-            fill={saves.has(listing.id) ? "var(--brand-ink)" : "none"}
-            aria-hidden="true"
-          />
-        </button>
-        <button
-          type="button"
-          onClick={sendMessage}
-          disabled={isSold || isOwn}
-          className="flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 text-base font-bold transition-transform duration-150 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2"
-          style={{
-            background: "linear-gradient(120deg, var(--brand-coral), var(--brand-rose))",
-            color: "#ffffff",
-            height: 52,
-            boxShadow: "0 3px 12px color-mix(in oklab, var(--brand-rose) 30%, transparent)",
-          }}
-        >
-          <MessageCircle
-            size={20}
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-          {isSold ? t("product.sold") : t("product.message_seller")}
-        </button>
-      </div>
+      <div className="px-4 pt-4">
+        <div className="product-title-row grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+          <h1 className="product-title m-0 break-words">{listing.title}</h1>
+          <p className="product-price m-0 whitespace-nowrap">€{listing.price}</p>
+        </div>
+        {listing.city && <p className="mb-4 mt-2 flex items-center gap-1.5 text-[15px] text-muted-foreground"><MapPin size={17} strokeWidth={1.7} aria-hidden="true" />{listing.city}</p>}
+        <dl className="product-attributes border-t border-border">
+          {meta.map(([k, v]) => (
+            <div key={k} className="product-attribute-row">
+              <dt>{k}</dt>
+              <dd>
+                {k === t("product.meta_color") ? listing.color.split(",").map((name, index) => {
+                  const option = COLOR_OPTIONS.find((color) => color.name === name.trim());
+                  return <span key={`${name}-${index}`} className="inline-block">{index > 0 && ", "}{option && option.inner !== "rainbow" && <span aria-hidden="true" className="product-color-swatch" style={{ backgroundColor: option.inner }} />}{tCategory(name.trim(), t)}</span>;
+                }) : v}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
+        {listing.description && (
+          <section className="product-description border-b border-border py-4">
+            <h2 className="mb-2 text-[19px] font-semibold">{t("product.description")}</h2>
+            {isDescriptionTruncated ? (
+              <>
+                <button type="button" onClick={() => setDescExpanded((v) => !v)} aria-expanded={descExpanded} className="w-full rounded text-left text-[16px] leading-normal focus-visible:ring-2 focus-visible:ring-primary">
+                  <span className="whitespace-pre-wrap break-words">{descExpanded ? listing.description : descriptionPreview}</span>
+                  <span className="mt-2 block text-[14px] font-medium text-primary">{descExpanded ? t("product.show_less") : t("product.read_more")}</span>
+                </button>
+              </>
+            ) : <p className="whitespace-pre-wrap break-words text-[16px] leading-normal">{listing.description}</p>}
+          </section>
+        )}
 
       {/* Social proof line */}
       {likeInfo.count > 0 && (
@@ -379,56 +300,16 @@ function ProductDetail() {
         </p>
       )}
 
-      {/* Seller description preview */}
-      {listing.description && (
-        <>
-          {isDescriptionTruncated ? (
-            <button
-              type="button"
-              onClick={() => setDescExpanded((v) => !v)}
-              className="w-full px-[18px] pb-3 pt-1 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2 rounded"
-              style={META_TEXT_INK}
-              aria-expanded={descExpanded}
-            >
-              <span className="font-semibold">{seller?.name || t("product.user_fallback")}</span>{" "}
-              {descriptionPreview}
-            </button>
-          ) : (
-            <p className="px-[18px] pb-3 pt-1 text-left text-[13px]" style={META_TEXT_INK}>
-              <span className="font-semibold">{seller?.name || t("product.user_fallback")}</span>{" "}
-              {listing.description}
-            </p>
-          )}
-          {descExpanded && (
-            <p className="px-[18px] py-3 text-[13px]" style={META_TEXT_INK}>
-              {listing.description}
-            </p>
-          )}
-        </>
-      )}
-
-      {/* Product details card */}
-      <dl
-        className="mx-[18px] my-3 grid grid-cols-2 gap-y-3 rounded-2xl border p-4 text-sm"
-        style={{ borderColor: "var(--brand-border)", backgroundColor: "var(--brand-surface)" }}
-      >
-        {meta.map(([k, v]) => (
-          <div key={k} className="min-w-0">
-            <dt className="text-[11px]" style={META_TEXT_MUTED}>
-              {k}
-            </dt>
-            <dd className="mt-0.5 line-clamp-2 break-words" style={META_TEXT_INK}>
-              {v}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
       {/* Seller profile card */}
       {seller && (
-        <div
-          className="mx-[18px] my-3 flex items-center gap-3 rounded-2xl border p-3"
-          style={{ borderColor: "var(--brand-border)", backgroundColor: "var(--brand-surface)" }}
+        <Link
+          to="/user/$id"
+          params={{ id: seller.id }}
+          onMouseEnter={() => prefetchPublicProfile(queryClient, seller.id)}
+          onTouchStart={() => prefetchPublicProfile(queryClient, seller.id)}
+          onFocus={() => prefetchPublicProfile(queryClient, seller.id)}
+          aria-label={`${t("product.view_profile")}: ${seller.name || t("product.user_fallback")}`}
+          className="product-seller-row flex items-center gap-3 border-b border-border py-3 focus-visible:ring-2 focus-visible:ring-primary"
         >
           <img
             src={
@@ -441,7 +322,7 @@ function ProductDetail() {
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
-              <p className="truncate text-sm font-semibold" style={META_TEXT_INK}>
+              <p className="break-words text-[17px] font-semibold" style={META_TEXT_INK}>
                 {seller.name || t("product.user_fallback")}
               </p>
               <BadgeCheck
@@ -459,33 +340,24 @@ function ProductDetail() {
               <span>· {t("product.ratings_count").replace("{n}", String(seller.rating_count))}</span>
             </div>
           </div>
-          <Link
-            to="/user/$id"
-            params={{ id: seller.id }}
-            onMouseEnter={() => prefetchPublicProfile(queryClient, seller.id)}
-            onTouchStart={() => prefetchPublicProfile(queryClient, seller.id)}
-            onFocus={() => prefetchPublicProfile(queryClient, seller.id)}
-            className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2"
-            style={{
-              borderColor: "var(--brand-border)",
-              color: "var(--brand-ink)",
-              backgroundColor: "var(--brand-surface)",
-            }}
-          >
-            {t("product.view_profile")}
-          </Link>
-        </div>
+          <ChevronRight size={20} strokeWidth={1.7} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
       )}
 
-      {/* Similar items horizontal scroll */}
+      <dl className="product-attributes mt-3">
+        {additionalMeta.map(([k, v]) => <div key={k} className="product-attribute-row"><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      </div>
+
+      {/* Existing similar items, presented in the shared two-column grid. */}
       {similar.length > 0 && (
-        <section id="similar-section" className="mt-8">
-          <h3 className="mb-3 px-[18px] font-display text-2xl" style={META_TEXT_INK}>
+        <section id="similar-section" className="mt-6">
+          <h3 className="mb-3 px-4 text-[19px] font-semibold" style={META_TEXT_INK}>
             {t("product.similar_items")}
           </h3>
-          <div className="flex gap-3 overflow-x-auto px-[18px] pb-4 no-scrollbar snap-x snap-mandatory">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-4 px-4 pb-4">
             {similar.map((p) => (
-              <div key={p.id} className="w-[160px] min-w-[160px] snap-start">
+              <div key={p.id} className="min-w-0">
                 <ListingCard listing={p} />
               </div>
             ))}
@@ -493,7 +365,71 @@ function ProductDetail() {
         </section>
       )}
 
-      <div className="h-8" />
+      {/* Persistent product actions; existing bottom navigation stays visible. */}
+      <div
+        className="product-action-bar flex items-center gap-2 border-t px-4 py-3"
+        style={{ backgroundColor: "var(--brand-surface)", borderColor: "var(--brand-border)" }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            if (!me) return navigate({ to: "/auth" });
+            toggleLike(listing.id);
+          }}
+          aria-label={likes.has(listing.id) ? t("product.unlike") : t("product.like")}
+          aria-pressed={likes.has(listing.id)}
+          className={`${ICON_BTN} product-square-button border`}
+          style={{ borderColor: "var(--brand-border)" }}
+        >
+          <Heart
+            size={24}
+            strokeWidth={1.5}
+            color={likes.has(listing.id) ? "var(--brand-rose)" : "var(--brand-ink)"}
+            fill={likes.has(listing.id) ? "var(--brand-rose)" : "none"}
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!me) return navigate({ to: "/auth" });
+            toggleSave(listing.id);
+          }}
+          aria-label={saves.has(listing.id) ? t("product.unsave") : t("product.save")}
+          aria-pressed={saves.has(listing.id)}
+          className={`${ICON_BTN} product-square-button border`}
+        >
+          <Bookmark
+            size={24}
+            strokeWidth={1.5}
+            color={saves.has(listing.id) ? "var(--brand-rose)" : "var(--brand-ink)"}
+            fill={saves.has(listing.id) ? "var(--brand-rose)" : "none"}
+            aria-hidden="true"
+          />
+        </button>
+        <button
+          type="button"
+          onClick={sendMessage}
+          disabled={isSold || isOwn}
+          className="product-message-button flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-[15px] font-semibold transition-transform duration-150 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--brand-rose)] focus-visible:ring-offset-2"
+          style={{
+            background: "var(--brand-rose)",
+            color: "var(--primary-foreground)",
+            height: 52,
+          }}
+        >
+          <MessageCircle
+            size={20}
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          {isSold ? t("product.sold") : t("product.message_seller")}
+        </button>
+      </div>
+
+
+
+      </div>
 
 
 
