@@ -850,6 +850,62 @@ export type Database = {
           },
         ]
       }
+      recommendation_interests: {
+        Row: {
+          intent: NonNullable<Json>
+          interaction_count: number
+          kind: string
+          last_interaction_at: string
+          listing_id: string | null
+          signature: string
+          strength: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          intent?: NonNullable<Json>
+          interaction_count?: number
+          kind: string
+          last_interaction_at?: string
+          listing_id?: string | null
+          signature: string
+          strength?: number
+          user_id: string
+        }
+        Update: {
+          intent?: NonNullable<Json>
+          interaction_count?: number
+          kind?: string
+          last_interaction_at?: string
+          listing_id?: string | null
+          signature?: string
+          strength?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_interests_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recommendation_interests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recommendation_interests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           created_at: string
@@ -995,6 +1051,21 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      home_recommendation_eligible_ids: {
+        Args: { _ids: string[] }
+        Returns: string[]
+      }
+      home_recommendation_inputs: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      home_recommendation_popularity: {
+        Args: { _ids: string[] }
+        Returns: {
+          likes: number
+          listing_id: string
+        }[]
+      }
       is_admin: { Args: { _uid: string }; Returns: boolean }
       is_signup_blocked: {
         Args: { _email: string; _phone: string }
@@ -1010,6 +1081,10 @@ export type Database = {
         }
         Returns: number
       }
+      purge_recommendation_interests: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {
@@ -1018,6 +1093,30 @@ export type Database = {
           read_ct: number
         }[]
       }
+      recommendation_collection_enabled: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      record_recommendation_interest:
+        | {
+            Args: {
+              _intent?: Json
+              _kind: string
+              _listing_id?: string
+              _strength?: number
+            }
+            Returns: boolean
+          }
+        | {
+            Args: {
+              _intent?: Json
+              _kind: string
+              _listing_id?: string
+              _strength?: number
+              _user_id: string
+            }
+            Returns: boolean
+          }
       renew_membership: { Args: { _tier: string }; Returns: undefined }
       reveal_pending_ratings: {
         Args: Record<PropertyKey, never>

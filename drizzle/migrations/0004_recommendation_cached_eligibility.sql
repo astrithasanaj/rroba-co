@@ -1,0 +1,3 @@
+CREATE FUNCTION public.home_recommendation_eligible_ids(_ids uuid[]) RETURNS SETOF uuid LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$ SELECT l.id FROM public.listings l JOIN public.public_profiles p ON p.id=l.user_id WHERE l.id=ANY(_ids[1:70]) AND l.status='active' AND NOT l.sold AND l.expires_at>now() $$;
+REVOKE ALL ON FUNCTION public.home_recommendation_eligible_ids(uuid[]) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.home_recommendation_eligible_ids(uuid[]) TO authenticated,service_role;

@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getForYouRecommendations } from "@/lib/recommendations.functions";
+import { RECOMMENDATION_CONFIG } from "@/lib/recommendation-config";
+import { isRecommendationEligible, stableOrganicSnapshot } from "@/lib/recommendation-ranking";
 
 import { Bell, ChevronRight, UserPlus } from "lucide-react";
 import catMode from "@/assets/cat-mode.jpg";
@@ -15,7 +19,7 @@ import { ListingCard } from "@/components/marketplace/ListingCard";
 import { ProductGridSkeleton, SkeletonBox } from "@/components/marketplace/Skeletons";
 
 import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/hooks/useCurrentUser";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
 import { HOME_CATEGORIES } from "@/lib/categories";
 import { hydrateListings, type ListingRow, type ListingView } from "@/lib/listings";
@@ -26,6 +30,7 @@ import { tCategory } from "@/i18n/tCategory";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
+  head: () => ({ meta: [{ title: "Rroba — Fashion marketplace" }, { name: "description", content: "Discover clothing and more on Rroba." }, { property: "og:title", content: "Rroba — Fashion marketplace" }, { property: "og:description", content: "Discover clothing and more on Rroba." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
 });
 
 const PAGE_BG = "var(--home-bg)";
@@ -130,7 +135,7 @@ type PromotedRegular = {
   regularRows: ListingRow[];
 };
 
-async function fetchPromotedRegular(): Promise<PromotedRegular> {
+async function fetchPromotedRegular(includeRegular = true): Promise<PromotedRegular> {
   const nowIso = new Date().toISOString();
   const { data: promos } = await supabase
     .from("promotions")
@@ -140,9 +145,14 @@ async function fetchPromotedRegular(): Promise<PromotedRegular> {
     .eq("payment_confirmed", true)
     .gt("ends_at", nowIso);
 
-  const promotedRows = ((promos ?? []) as Array<{ listings: ListingRow | null }>)
+  let promotedRows = ((promos ?? []) as Array<{ listings: ListingRow | null }>)
     .map((p) => p.listings)
     .filter((r): r is ListingRow => !!r && r.status === "active");
+  if (!includeRegular && promotedRows.length) {
+    const { data: sellers, error } = await supabase.from("public_profiles").select("id").in("id", [...new Set(promotedRows.map(row => row.user_id))]);
+    const allowed = new Set((sellers ?? []).map(row => row.id));
+    promotedRows = error ? [] : promotedRows.filter(row => isRecommendationEligible(row) && allowed.has(row.user_id));
+  }
   const promotedIds = promotedRows.map((r) => r.id);
 
   let query = supabase
@@ -154,7 +164,7 @@ async function fetchPromotedRegular(): Promise<PromotedRegular> {
   if (promotedIds.length > 0) {
     query = query.not("id", "in", `(${promotedIds.join(",")})`);
   }
-  const { data: regular } = await query;
+  const regular = includeRegular ? (await query).data : [];
   const regularRows = (regular ?? []) as ListingRow[];
 
   const [hydratedPromoted, hydratedRegular] = await Promise.all([
@@ -262,15 +272,24 @@ function HomePage() {
     }
   };
 
-  // Auth — cached so remount doesn't refetch on every navigation.
-  const authQuery = useQuery({
-    queryKey: ["home-auth"] as const,
-    queryFn: async () => (await getCurrentUser())?.id ?? null,
-    staleTime: 60_000,
-    placeholderData: (prev) => prev,
-  });
-  const uid = authQuery.data ?? null;
+  // Reactive identity is updated even when Home is unmounted; an old cached
+  // home-auth result must never select the previous account's feed on return.
+  const { user, loading: authLoading } = useCurrentUser();
+  const authQuery = { isSuccess: !authLoading };
+  const uid = user?.id ?? null;
   const uidKey = uid ?? "anonymous";
+  const fetchRecommendations = useServerFn(getForYouRecommendations);
+  // Update only Home identity and recommendation caches on account changes.
+  useEffect(() => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user.id ?? null;
+      if (next !== uid) {
+        void queryClient.cancelQueries({ queryKey: ["home-for-you", uidKey] });
+        queryClient.removeQueries({ queryKey: ["home-for-you", uidKey] });
+      }
+    });
+    return () => subscription.subscription.unsubscribe();
+  }, [uid, uidKey, queryClient]);
 
   // Preferences — keyed per user so cross-user contamination is impossible.
   const prefsQuery = useQuery({
@@ -278,16 +297,16 @@ function HomePage() {
     queryFn: () => fetchPrefs(uid),
     staleTime: 60_000,
     placeholderData: (prev) => prev,
-    enabled: authQuery.isSuccess,
+    enabled: authQuery.isSuccess && !uid,
   });
   const prefs = prefsQuery.data;
 
   // Promoted + regular grid.
   const promotedRegularQuery = useQuery({
     queryKey: ["home-promoted-regular", uidKey] as const,
-    queryFn: fetchPromotedRegular,
+    queryFn: () => fetchPromotedRegular(),
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
+    enabled: authQuery.isSuccess && !uid,
   });
 
   // New this week — depends on prefs.
@@ -296,7 +315,7 @@ function HomePage() {
     queryFn: () => fetchNewThisWeek(prefs!.genderFilter),
     staleTime: 30_000,
     placeholderData: (prev) => prev,
-    enabled: !!prefs,
+    enabled: !!prefs && !uid,
   });
 
   // Trending — depends on prefs and needs regularRows as filler.
@@ -306,14 +325,49 @@ function HomePage() {
     queryFn: async () => {
       const pr = await queryClient.ensureQueryData({
         queryKey: ["home-promoted-regular", uidKey] as const,
-        queryFn: fetchPromotedRegular,
+        queryFn: () => fetchPromotedRegular(),
         staleTime: 30_000,
       });
       return fetchTrending(prefs!, pr.regularRows);
     },
     staleTime: 30_000,
     placeholderData: (prev) => prev,
-    enabled: !!prefs,
+    enabled: !!prefs && !uid,
+  });
+
+  const recommendationQuery = useQuery({
+    queryKey: ["home-for-you", uidKey, RECOMMENDATION_CONFIG.version] as const,
+    enabled: authQuery.isSuccess && !!uid,
+    staleTime: RECOMMENDATION_CONFIG.snapshotMs,
+    gcTime: 30 * 60_000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
+    retry: false,
+    queryFn: async () => {
+      try {
+        const [result, placements] = await Promise.all([fetchRecommendations(), fetchPromotedRegular(false)]);
+        if (result.userId !== uid) throw new Error("Recommendation identity changed");
+        const organic = await hydrateListings(result.items as ListingRow[], { thumbnail: true, mode: "cover" });
+        const next = mergeHomeFeed(placements.promoted, organic);
+        const previous = queryClient.getQueryData<ListingView[]>(["home-for-you", uidKey, RECOMMENDATION_CONFIG.version]);
+        // Security removals apply immediately; surviving organic IDs keep their rows
+        // during realtime refresh. New snapshots happen on a new browsing session.
+        if (previous) {
+          return mergeHomeFeed(placements.promoted, stableOrganicSnapshot(previous.filter(item => !item.is_promoted), organic));
+        }
+        return next;
+      } catch {
+        const fallbackPrefs = await fetchPrefs(uid);
+        const regular = await fetchPromotedRegular();
+        const [trending, recent] = await Promise.all([fetchTrending(fallbackPrefs, regular.regularRows), fetchNewThisWeek(fallbackPrefs.genderFilter)]);
+        const candidates = mergeHomeFeed(regular.promoted, trending, recent, regular.regular).filter(item => isRecommendationEligible(item));
+        if (!candidates.length) return [];
+        const { data: sellers, error } = await supabase.from("public_profiles").select("id").in("id", [...new Set(candidates.map(item => item.user_id))]);
+        if (error) return [];
+        const allowed = new Set((sellers ?? []).map(seller => seller.id));
+        return candidates.filter(item => allowed.has(item.user_id));
+      }
+    },
   });
 
   // Following feed.
@@ -340,6 +394,7 @@ function HomePage() {
         queryClient.invalidateQueries({ queryKey: ["home-promoted-regular", uidKey] });
         queryClient.invalidateQueries({ queryKey: ["home-new-week", uidKey] });
         queryClient.invalidateQueries({ queryKey: ["home-trending", uidKey] });
+        queryClient.invalidateQueries({ queryKey: ["home-for-you", uidKey] });
       }
       if (pending.following) {
         pending.following = false;
@@ -384,18 +439,20 @@ function HomePage() {
   // paid placements, trending, new this week, then the newest listings. The
   // newest listings follow the same rules the page already applies when it
   // uses them to fill up the trending row.
-  const feedReady =
+  const publicFeedReady =
     regularData !== undefined &&
     trendingData !== undefined &&
     newWeekData !== undefined &&
     prefs !== undefined;
-  const feedItems = useMemo(() => {
+  const publicFeedItems = useMemo(() => {
     if (!regularData || !trendingData || !newWeekData || !prefs) return [];
     const regular = regularData.regular.filter(
       (r) => r.category !== "Fëmijë & bebe" && passesPersonalization(r, prefs.allowedGenders),
     );
     return mergeHomeFeed(regularData.promoted, trendingData, newWeekData, regular);
   }, [regularData, trendingData, newWeekData, prefs]);
+  const feedReady = authQuery.isSuccess && (uid ? recommendationQuery.data !== undefined : publicFeedReady);
+  const feedItems = uid ? recommendationQuery.data ?? [] : publicFeedItems;
 
   return (
     <MobileShell>

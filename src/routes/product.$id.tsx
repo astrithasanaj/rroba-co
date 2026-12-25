@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { MobileShell } from "@/components/marketplace/MobileShell";
 import { ImageGallery } from "@/components/marketplace/ImageGallery";
+import { useRecommendationView } from "@/hooks/useRecommendations";
 import { ListingCard } from "@/components/marketplace/ListingCard";
 
 import { MoreSheet } from "@/components/marketplace/MoreSheet";
@@ -99,6 +100,7 @@ function ProductDetail() {
 
   const listingData = listingQuery.data;
   const listing = listingData && listingData !== "unavailable" && listingData.id === id ? listingData : null;
+  useRecommendationView(listing);
 
   // Selger og "lignende" hentes parallelt så snart listing-raden finnes.
   // Selgeren bruker samme key/fetcher som profilsiden og profil-prefetch,

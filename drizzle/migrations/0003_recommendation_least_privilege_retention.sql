@@ -1,0 +1,3 @@
+REVOKE INSERT,UPDATE,TRUNCATE,REFERENCES,TRIGGER ON public.recommendation_interests FROM authenticated;
+CREATE OR REPLACE FUNCTION public.purge_recommendation_interests() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$ DELETE FROM public.recommendation_interests WHERE last_interaction_at <= now()-interval '29 days' $$;
+COMMENT ON FUNCTION public.purge_recommendation_interests() IS 'Daily purge at age 29 days gives a one-day safety margin for the 30-day maximum; reads also expire at 30 days.';

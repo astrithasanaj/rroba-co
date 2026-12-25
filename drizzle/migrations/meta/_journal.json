@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798230444572,
+      "tag": "0000_home_recommendation_support",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798230603377,
+      "tag": "0001_recommendation_recording_server_boundary",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798230792174,
+      "tag": "0002_recommendation_relevant_candidate_pools",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798231000949,
+      "tag": "0003_recommendation_least_privilege_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798231387689,
+      "tag": "0004_recommendation_cached_eligibility",
+      "breakpoints": true
+    }
+  ]
+}

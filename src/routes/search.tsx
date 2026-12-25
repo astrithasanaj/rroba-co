@@ -15,6 +15,9 @@ import {
 } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
+import { useRecommendationRecorder } from "@/hooks/useRecommendations";
+import { structuredSearchIntent } from "@/lib/recommendation-intent";
+import { RECOMMENDATION_CONFIG } from "@/lib/recommendation-config";
 const CAT_LABEL_TO_KEY: Record<string, string> = {
   "Modë & aksesorë": "categories.mode",
   "Fëmijë & bebe": "categories.femije",
@@ -209,6 +212,7 @@ type CategoryContext = {
 
 function SearchPage() {
   const { t } = useTranslation();
+  const recordInterest = useRecommendationRecorder();
   const navigate = useNavigate();
   const navigateSearch = Route.useNavigate();
   const search = Route.useSearch();
@@ -375,6 +379,8 @@ function SearchPage() {
     setContext({ g: next, cats: [next === "Fëmijë" ? "femije" : "mode"], sc: undefined, subs: [] }, false);
   };
   const pickMainCategory = (key: string) => {
+    const category = CATEGORY_TAXONOMY.find(node => node.key === key);
+    if (category?.categories.length === 1) recordInterest("explicit", { category: category.categories[0] });
     const nextGender = key === "femije" ? "Fëmijë" : key === "mode" ? (rememberedTab === "Fëmijë" ? "Femra" : rememberedTab) : undefined;
     setContext({ cats: [key], g: nextGender, sc: undefined, subs: [] }, false);
   };
@@ -384,6 +390,10 @@ function SearchPage() {
     setContext({ sc: nextShortcut, cats: nextShortcut ? [] : parentKey ? [parentKey] : [], subs: [] }, false);
   };
   const selectSubcategory = (key: string) => {
+    if (key && !key.startsWith("cat:")) {
+      const category = CATEGORY_TAXONOMY.find(node => node.key === key.split("::")[0]);
+      recordInterest("explicit", { ...(category?.categories.length === 1 ? { category: category.categories[0] } : {}), subcategory: key.split("::")[1] });
+    }
     if (key.startsWith("cat:")) {
       setContext({ cats: [key.slice(4)], sc: undefined, subs: [] }, false);
       return;
@@ -391,6 +401,8 @@ function SearchPage() {
     setContext({ subs: key ? [key] : [] }, false);
   };
   const pickCategoryCard = (key: string) => {
+    const category = CATEGORY_TAXONOMY.find(node => node.key === key);
+    if (category?.categories.length === 1) recordInterest("explicit", { category: category.categories[0] });
     const nextGender = key === "femije" ? "Fëmijë" : key === "mode" ? (rememberedTab === "Fëmijë" ? "Femra" : rememberedTab) : undefined;
     setContext({ sc: undefined, cats: [key], subs: [], g: nextGender });
   };
@@ -590,6 +602,10 @@ function SearchPage() {
   const commitRecent = (term: string) => {
     const value = term.trim();
     if (!value) return;
+    if (RECOMMENDATION_CONFIG.collectBehavior && tab === "main") {
+      const intent = structuredSearchIntent(value, brandIndex.map(b => b.name), results.map(r => r.size));
+      if (intent) recordInterest("search", intent);
+    }
     setRecent((prev) => {
       const next = [value, ...prev.filter((x) => x.toLowerCase() !== value.toLowerCase())].slice(0, 5);
       saveRecent(next);
@@ -608,9 +624,16 @@ function SearchPage() {
     saveRecent([]);
   };
 
-  const applyBrands = (next: string[]) => update({ brands: next, tab: undefined });
-  const applySizes = (next: string[]) => update({ sizes: next, size: undefined });
+  const applyBrands = (next: string[]) => {
+    if (next.length === 1) recordInterest("explicit", { brand: next[0] });
+    update({ brands: next, tab: undefined });
+  };
+  const applySizes = (next: string[]) => {
+    if (next.length === 1 && filterInput.categories?.length === 1) recordInterest("explicit", { category: filterInput.categories[0], size: next[0] });
+    update({ sizes: next, size: undefined });
+  };
   const pickSuggestedBrand = (s: BrandSuggestion) => {
+    recordInterest("search", { brand: s.brand.name });
     const rest = s.rest.trim();
     setQ(rest);
     setDebouncedQ(rest);
@@ -667,6 +690,19 @@ function SearchPage() {
   const featuredBrands = topBrands(brandIndex, null, [], 4);
 
   const applyExploreFilters = ({ values, selection }: { values: ExploreFilterValues; selection: CategorySelection }) => {
+    if (RECOMMENDATION_CONFIG.collectBehavior && !q.trim()) {
+      const categories = selectedDbCategories(selection);
+      const subcategories = selectedSubcategoryLabels(selection);
+      recordInterest("explicit", {
+        ...(categories.length === 1 ? { category: categories[0] } : {}),
+        ...(subcategories.length === 1 ? { subcategory: subcategories[0] } : {}),
+        ...(values.brands.length === 1 ? { brand: values.brands[0] } : {}),
+        ...(values.sizes.length === 1 && categories.length === 1 ? { size: values.sizes[0] } : {}),
+        ...(values.gender ? { gender: values.gender } : {}),
+        ...(values.priceMin ? { minPrice: Number(values.priceMin) } : {}),
+        ...(values.priceMax ? { maxPrice: Number(values.priceMax) } : {}),
+      });
+    }
     const sameSelection = [...selection.categories].sort().join("\u0001") === [...catSelection.categories].sort().join("\u0001")
       && [...selection.subcategories].sort().join("\u0001") === [...catSelection.subcategories].sort().join("\u0001");
     update({
