@@ -1,5 +1,8 @@
 # Current work
 
+- [x] Match the own-profile reference with scoped presentation only.
+- [x] Verify computed mobile styles, isolated profile states, tests and build; provide screenshots/report without publishing.
+
 - [x] Complete Phase 6.1 availability queries, approved read-only seller visibility view, and expiration cache handling.
 - [x] Verify live inventory and isolated scenarios; deliver Phase 6.1 evidence package without publishing.
 

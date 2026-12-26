@@ -1,3 +1,4 @@
+import "@/components/marketplace/own-profile.css";
 import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -445,21 +446,21 @@ function ProfilePage() {
           WebkitFontSmoothing: "antialiased",
           WebkitTapHighlightColor: "transparent",
         }}
-        className="min-h-screen pb-[110px]"
+        className="own-profile min-h-screen"
       >
         {/* Header */}
         <header
-          className="grid items-center"
-          style={{ gridTemplateColumns: "1fr auto 1fr", padding: "12px 14px 8px" }}
+          className="own-profile-header grid items-center"
+          style={{ gridTemplateColumns: "1fr minmax(0, 1fr) 1fr" }}
         >
-          <div className="flex items-center">
+          <div className="own-profile-header-left">
             <button
               onClick={() => navigate({ to: "/notifications" })}
               className="profile-btn relative grid place-items-center"
               style={{ color: "var(--home-ink)", background: "transparent", border: "none", padding: 0, width: 44, height: 44, borderRadius: 22 }}
               aria-label={t("home.notifications_aria")}
             >
-              <Bell style={{ width: 22, height: 22 }} strokeWidth={1.6} />
+              <Bell style={{ width: 20, height: 20 }} strokeWidth={1.8} />
               {hasUnreadNotifications && (
                 <span
                   aria-hidden="true"
@@ -470,13 +471,13 @@ function ProfilePage() {
             </button>
           </div>
           <h1
-            className="type-profile-handle"
+            className="type-profile-handle own-profile-handle"
             style={{ fontSize: 17, fontWeight: 700, lineHeight: 1, color: "var(--home-ink)", margin: 0, minHeight: "1em", letterSpacing: "-0.01em" }}
             aria-label={username || "Rroba"}
           >
             {username}
           </h1>
-          <div className="flex items-center justify-end">
+          <div className="own-profile-header-right">
             <button
               onClick={handleShare}
               className="profile-btn grid place-items-center"
@@ -498,10 +499,11 @@ function ProfilePage() {
 
         {/* Profile section */}
         <section>
-          <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "14px 18px 6px" }}>
+          <div className="own-profile-summary">
             {avatar ? (
               <img
                 src={avatar}
+                className="own-profile-avatar"
                 alt=""
                 style={{
                   width: 96,
@@ -515,7 +517,7 @@ function ProfilePage() {
             ) : (
               <div
                 aria-hidden="true"
-                className="grid place-items-center"
+                className="own-profile-avatar grid place-items-center"
                 style={{
                   width: 96,
                   height: 96,
@@ -526,27 +528,25 @@ function ProfilePage() {
                   color: "var(--home-taupe)",
                 }}
               >
-                <UserIcon style={{ width: 40, height: 40 }} strokeWidth={1.2} />
+                <UserIcon style={{ width: 34, height: 34 }} strokeWidth={1.2} />
               </div>
             )}
 
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1px 1fr 1px 1fr", alignItems: "center" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", alignItems: "center" }}>
                 <Stat value={articleCount} label={t("profile.stat_articles")} />
-                <span style={{ height: 30, backgroundColor: "var(--home-line)" }} />
                 <Stat
                   value={followers}
                   label={t("profile.stat_followers")}
                   onClick={() => navigate({ to: "/user/$id/followers", params: { id: user.id } })}
                 />
-                <span style={{ height: 30, backgroundColor: "var(--home-line)" }} />
                 <Stat
                   value={following}
                   label={t("profile.stat_following")}
                   onClick={() => navigate({ to: "/user/$id/following", params: { id: user.id } })}
                 />
               </div>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div className="own-profile-actions">
                 {[
                   {
                     key: "benefits",
@@ -578,7 +578,7 @@ function ProfilePage() {
                   <button
                     key={pill.key}
                     onClick={pill.onClick}
-                    className="profile-btn"
+                    className="profile-btn own-profile-action"
                     style={{
                       flex: 1,
                       minWidth: 0,
@@ -604,50 +604,29 @@ function ProfilePage() {
             </div>
           </div>
 
-          <div style={{ padding: "14px 18px 18px" }}>
-            <p
-              style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", color: "var(--home-ink)", minHeight: "1.1em", margin: 0 }}
-            >
-              {displayName}
-            </p>
-            <div style={{ marginTop: 6, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <span style={{ fontSize: 13.5, color: "var(--home-taupe)", display: "inline-flex", alignItems: "center", gap: 5 }}>
-                {profile?.city ? (
-                  <>
-                    <MapPin style={{ width: 14, height: 14 }} strokeWidth={1.7} />
-                    {profile.city}
-                  </>
-                ) : null}
-              </span>
+          <div className="own-profile-info">
+            <div className="own-profile-name-row">
+              <p className="own-profile-name">{displayName}</p>
               <button
                 onClick={() => setHeightOpen(true)}
-                className="profile-btn"
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  padding: 0,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 5,
-                  fontSize: 13,
-                  color: "var(--home-taupe)",
-                  fontStyle: profile?.height_cm ? "normal" : "italic",
-                }}
+                className="profile-btn own-profile-height"
               >
                 <Ruler style={{ width: 14, height: 14 }} strokeWidth={1.7} />
                 {profile?.height_cm ? `${profile.height_cm} cm` : t("profile.add_height")}
               </button>
             </div>
-            {profile?.bio && (
-              <p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed" style={{ color: "var(--home-ink)" }}>
-                {profile.bio}
+            {profile?.city && (
+              <p className="own-profile-location">
+                <MapPin style={{ width: 14, height: 14 }} strokeWidth={1.7} />
+                {profile.city}
               </p>
             )}
+            {profile?.bio && <p className="own-profile-bio whitespace-pre-wrap">{profile.bio}</p>}
           </div>
         </section>
 
         {/* Tabs */}
-        <div style={{ borderBottom: "1px solid var(--home-line)" }}>
+        <div className="own-profile-tabs" style={{ borderBottom: "1px solid var(--home-line)" }}>
           <div role="tablist" aria-label={t("profile.sections_aria")} className="grid grid-cols-3">
             {tabs.map((tabItem) => {
               const Icon = tabItem.icon;
@@ -670,17 +649,17 @@ function ProfilePage() {
                   onClick={() => setTab(tabItem.id)}
                   className={`profile-btn relative flex items-center justify-center ${FOCUS_CLASS}`}
                   style={{
-                    height: 52,
+                    height: 46,
                     background: "transparent",
                     border: "none",
                     color,
                   }}
                 >
-                  <Icon aria-hidden="true" style={{ width: 23, height: 23 }} strokeWidth={active ? 1.9 : 1.6} />
+                  <Icon aria-hidden="true" style={{ width: 21, height: 21 }} strokeWidth={1.7} />
                   {active && (
                     <span
                       aria-hidden="true"
-                      style={{ position: "absolute", bottom: -1, left: "22%", right: "22%", height: 2, borderRadius: 1, backgroundColor: "var(--home-wine)" }}
+                      style={{ position: "absolute", bottom: 0, left: "50%", width: 36, transform: "translateX(-50%)", height: 2, borderRadius: 2, backgroundColor: "var(--home-wine)" }}
                     />
                   )}
                 </button>
@@ -957,15 +936,11 @@ function Stat({
   const inner = (
     <>
       <p
+        className="own-profile-stat-number"
         style={{
-          fontSize: 24,
-          fontWeight: 700,
           color: "var(--home-ink)",
-          lineHeight: 1.1,
-          minHeight: "1.2em",
           minWidth: "2.5ch",
           fontVariantNumeric: "tabular-nums",
-          letterSpacing: "-0.01em",
         }}
       >
         {value === null ? (
@@ -979,11 +954,9 @@ function Stat({
         )}
       </p>
       <p
+        className="own-profile-stat-label"
         style={{
-          fontSize: 11.5,
-          fontWeight: 400,
           color: "var(--home-taupe)",
-          marginTop: 3,
         }}
       >
         {label}
@@ -1015,7 +988,7 @@ function Stat({
 
 /**
  * Renders the listings grid for the active profile tab.
- * - Same geometry as the real grid (2 cols, gap:1.5, aspect-square).
+ * - Same geometry as the real grid (2 cols, gap:1, aspect 4:5).
  * - First-visit shows an aspect-matched skeleton grid from the first frame.
  * - Empty state is only shown once the tab's query has finished with no data.
  */
@@ -1056,15 +1029,15 @@ function ProfileTabGrid({
 function ProfileGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div
-      className="grid grid-cols-2"
-      style={{ gap: 1.5, backgroundColor: "var(--brand-cream)" }}
+      className="own-profile-grid grid grid-cols-2"
+      style={{ gap: 1, backgroundColor: "var(--brand-cream)" }}
       role="status"
       aria-live="polite"
     >
       {Array.from({ length: count }).map((_, i) => (
         <div
           key={i}
-          className="aspect-square animate-pulse"
+          className="aspect-[4/5] animate-pulse"
           style={{ backgroundColor: "var(--brand-rose-soft)" }}
         />
       ))}
@@ -1135,7 +1108,7 @@ function TierCard({
 
 function ListingsGrid({ listings, manage }: { listings: ListingView[]; manage?: boolean }) {
   return (
-    <div className="grid grid-cols-2" style={{ gap: 1.5, backgroundColor: "var(--brand-cream)" }}>
+    <div className="own-profile-grid grid grid-cols-2" style={{ gap: 1, backgroundColor: "var(--brand-cream)" }}>
       {listings.map((l, i) => (
         <ListingGridTile key={l.id} listing={l} manage={manage} eager={i < 4} />
       ))}
@@ -1161,7 +1134,7 @@ function ListingGridTile({
   return (
     <Link
       {...linkProps}
-      className="relative block aspect-square overflow-hidden"
+      className="own-profile-tile relative block aspect-[4/5] overflow-hidden"
       style={{ backgroundColor: "var(--brand-rose-soft)", borderRadius: 0 }}
     >
       {hasCover ? (
@@ -1175,7 +1148,7 @@ function ListingGridTile({
           onError={() => setBroken(true)}
           style={{
             objectFit: "cover",
-            objectPosition: "center top",
+            objectPosition: "center",
             ...(isSold ? { filter: "brightness(0.80) saturate(0.60)" } : {}),
           }}
         />
@@ -1189,48 +1162,11 @@ function ListingGridTile({
           <ImageOff aria-hidden="true" className="h-8 w-8" strokeWidth={1.4} />
         </div>
       )}
-      <span
-        className="pointer-events-none absolute italic"
-        style={{
-          top: 0,
-          left: 0,
-          padding: "6px 7px",
-          fontFamily: "var(--font-voice), Georgia, serif",
-          fontSize: 9,
-          color: OVERLAY_GLYPH,
-          opacity: 0.75,
-          textShadow: "0 1px 2px rgba(0,0,0,0.35)",
-        }}
-      >
-        Rroba
-      </span>
       {isSold && <SoldRibbon />}
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0"
-        style={{
-          padding: "10px 8px 8px",
-          backgroundImage: "linear-gradient(to bottom, transparent 45%, rgba(0,0,0,0.58) 100%)",
-        }}
-      >
-        <p
-          className="truncate"
-          style={{
-            fontSize: 11,
-            fontWeight: 600,
-            color: OVERLAY_GLYPH,
-            opacity: isSold ? 0.85 : 1,
-          }}
-        >
-          {l.title}
-        </p>
-        <p
-          className="truncate"
-          style={{
-            fontSize: 10,
-            color: "rgba(255,255,255,0.82)",
-            marginTop: 2,
-          }}
-        >
+      <div className="own-profile-photo-shade pointer-events-none absolute inset-x-0 bottom-0" />
+      <div className="own-profile-product-text pointer-events-none absolute inset-x-0 bottom-0">
+        <p className="own-profile-product-title truncate">{l.title}</p>
+        <p className="own-profile-product-meta truncate">
           {[l.brand, l.size, `€${l.price}`].filter(Boolean).join(" · ")}
         </p>
       </div>
@@ -1242,7 +1178,7 @@ function SoldRibbon() {
   const { t } = useTranslation();
   return (
     <div
-      className="pointer-events-none absolute"
+      className="own-profile-sold-ribbon pointer-events-none absolute"
       style={{
         top: 13,
         right: -23,
@@ -1267,11 +1203,11 @@ function TabEmptyState({ tab }: { tab: Tab }) {
   if (tab === "mine") {
     return (
       <div
-        className="flex flex-col items-center text-center"
+        className="own-profile-empty flex flex-col items-center text-center"
         style={{ padding: "56px 24px 32px" }}
       >
         <div
-          className="grid place-items-center"
+          className="own-profile-empty-icon grid place-items-center"
           style={{
             width: 72,
             height: 72,
@@ -1280,17 +1216,17 @@ function TabEmptyState({ tab }: { tab: Tab }) {
             color: "var(--home-wine)",
           }}
         >
-          <Grid2x2 size={28} strokeWidth={1.5} />
+          <Grid2x2 size={24} strokeWidth={1.5} />
         </div>
-        <p style={{ marginTop: 20, fontSize: 22, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.15, color: "var(--home-ink)" }}>
+        <p className="own-profile-empty-title" style={{ marginTop: 20, fontSize: 22, fontWeight: 700, letterSpacing: "-0.01em", lineHeight: 1.15, color: "var(--home-ink)" }}>
           {t("profile.empty_mine_title")}
         </p>
-        <p style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.5, color: "var(--home-taupe)", maxWidth: 260 }}>
+        <p className="own-profile-empty-description" style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.5, color: "var(--home-taupe)", maxWidth: 260 }}>
           {t("profile.empty_mine_helper")}
         </p>
         <Link
           to="/sell"
-          className="profile-btn"
+          className="profile-btn own-profile-empty-action"
           style={{
             marginTop: 24,
             height: 46,
@@ -1313,12 +1249,12 @@ function TabEmptyState({ tab }: { tab: Tab }) {
   const Icon = tab === "liked" ? Heart : Bookmark;
   const subtitle = tab === "liked" ? t("profile.empty_liked") : t("profile.empty_saved");
   return (
-    <div className="flex flex-col items-center justify-center px-8 py-20 text-center">
-      <Icon size={30} strokeWidth={1.5} style={{ color: "var(--home-taupe)" }} />
-      <p className="mt-4" style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em", color: "var(--home-ink)" }}>
+    <div className="own-profile-empty flex flex-col items-center justify-center text-center">
+      <div className="own-profile-empty-icon grid place-items-center"><Icon size={24} strokeWidth={1.5} /></div>
+      <p className="own-profile-empty-title" style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.01em", color: "var(--home-ink)" }}>
         {t("profile.no_items_yet")}
       </p>
-      <p className="mt-1 text-[13px]" style={{ color: "var(--home-taupe)" }}>
+      <p className="own-profile-empty-description" style={{ color: "var(--home-taupe)" }}>
         {subtitle}
       </p>
     </div>
