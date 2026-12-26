@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Inspect listing photo inputs, historical configuration and official Despia picker documentation; change only the library input to image-only routing.
+- [x] Verify separate photo/camera controls, simulated selections and unchanged presentation; run existing tests, typecheck and build.
+- [ ] Verify photo library/albums, camera and real HEIC on physical iPhone/TestFlight; waits on device access and current Despia runtime information.
+
 - [x] Align app-wide typography and secondary headers while preserving all behavior, palette, and safe-area ownership.
 - [x] Verify computed styles, five phone sizes, both languages, tests/typecheck/build, and deliver screenshots/report.
 - [x] Compare the five supplied Tise references with current rendered typography; retain the latest Home monogram removal.
