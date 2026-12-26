@@ -1,10 +1,12 @@
+import { applyListingAvailability } from "@/lib/listing-availability";
+import { applyKnownListingUnavailability } from "@/hooks/useListingAvailability";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getForYouRecommendations, validateForYouRecommendations } from "@/lib/recommendations.functions";
 import { RECOMMENDATION_CONFIG } from "@/lib/recommendation-config";
-import { isRecommendationEligible, stableOrganicSnapshot } from "@/lib/recommendation-ranking";
+import { stableOrganicSnapshot } from "@/lib/recommendation-ranking";
 
 import { Bell, ChevronRight, UserPlus } from "lucide-react";
 import catMode from "@/assets/cat-mode.jpg";
@@ -115,10 +117,9 @@ async function fetchPrefs(uid: string | null): Promise<Prefs> {
 
 async function fetchNewThisWeek(genderFilter: string): Promise<ListingView[]> {
   const weekAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: rows } = await supabase
-    .from("listings")
-    .select("*")
-    .eq("status", "active")
+  const { data: rows } = await applyListingAvailability(supabase
+    .from("marketplace_listings")
+    .select("*"))
     .neq("category", "Fëmijë & bebe")
     .or(genderFilter)
     .gte("created_at", weekAgoIso)
@@ -139,26 +140,28 @@ async function fetchPromotedRegular(includeRegular = true): Promise<PromotedRegu
   const nowIso = new Date().toISOString();
   const { data: promos } = await supabase
     .from("promotions")
-    .select("listing_id, listings(*)")
+    .select("listing_id, listings!inner(*)")
     .eq("type", "feed_top")
     .eq("status", "active")
     .eq("payment_confirmed", true)
+    .eq("listings.status", "active")
+    .eq("listings.sold", false)
+    .gt("listings.expires_at", "now")
     .gt("ends_at", nowIso);
 
   let promotedRows = ((promos ?? []) as Array<{ listings: ListingRow | null }>)
     .map((p) => p.listings)
     .filter((r): r is ListingRow => !!r && r.status === "active");
-  if (!includeRegular && promotedRows.length) {
+  if (promotedRows.length) {
     const { data: sellers, error } = await supabase.from("public_profiles").select("id").in("id", [...new Set(promotedRows.map(row => row.user_id))]);
     const allowed = new Set((sellers ?? []).map(row => row.id));
-    promotedRows = error ? [] : promotedRows.filter(row => isRecommendationEligible(row) && allowed.has(row.user_id));
+    promotedRows = error ? [] : promotedRows.filter(row => allowed.has(row.user_id));
   }
   const promotedIds = promotedRows.map((r) => r.id);
 
-  let query = supabase
-    .from("listings")
-    .select("*")
-    .eq("status", "active")
+  let query = applyListingAvailability(supabase
+    .from("marketplace_listings")
+    .select("*"))
     .order("created_at", { ascending: false })
     .limit(60);
   if (promotedIds.length > 0) {
@@ -199,10 +202,9 @@ async function fetchTrending(
 
   let trendingRows: ListingRow[] = [];
   if (rankedIds.length > 0) {
-    const { data: trendingActive } = await supabase
-      .from("listings")
-      .select("*")
-      .eq("status", "active")
+    const { data: trendingActive } = await applyListingAvailability(supabase
+      .from("marketplace_listings")
+      .select("*"))
       .neq("category", "Fëmijë & bebe")
       .or(prefs.genderFilter)
       .in("id", rankedIds);
@@ -239,10 +241,9 @@ async function fetchFollowing(uid: string | null): Promise<FollowingData> {
     .eq("follower_id", uid);
   const ids = (follows ?? []).map((f) => f.following_id);
   if (ids.length === 0) return { ids: [], listings: [] };
-  const { data: rows } = await supabase
-    .from("listings")
-    .select("*")
-    .eq("status", "active")
+  const { data: rows } = await applyListingAvailability(supabase
+    .from("marketplace_listings")
+    .select("*"))
     .in("user_id", ids)
     .order("created_at", { ascending: false })
     .limit(60);
@@ -363,7 +364,7 @@ function HomePage() {
         const fallbackPrefs = await fetchPrefs(uid);
         const regular = await fetchPromotedRegular();
         const [trending, recent] = await Promise.all([fetchTrending(fallbackPrefs, regular.regularRows), fetchNewThisWeek(fallbackPrefs.genderFilter)]);
-        const candidates = mergeHomeFeed(regular.promoted, trending, recent, regular.regular).filter(item => isRecommendationEligible(item));
+        const candidates = mergeHomeFeed(regular.promoted, trending, recent, regular.regular);
         if (!candidates.length) return [];
         const { data: sellers, error } = await supabase.from("public_profiles").select("id").in("id", [...new Set(candidates.map(item => item.user_id))]);
         if (error) return [];
@@ -436,9 +437,17 @@ function HomePage() {
 
     const ch = supabase
       .channel("home-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "listings" }, () =>
-        schedule("both"),
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "listings" }, (event) => {
+        const row = event.new as Partial<ListingRow>;
+        const old = event.old as Partial<ListingRow>;
+        const id = row.id ?? old.id;
+        if (id && (event.eventType === "DELETE" || row.sold || (row.status && row.status !== "active"))) {
+          applyKnownListingUnavailability(queryClient, id, row.sold || row.status === "sold" ? { status: "sold", sold: true } : null);
+          const key = ["product-listing", id];
+          queryClient.setQueryData(key, (previous: unknown) => previous && typeof previous === "object" && (row.sold || row.status === "sold") ? { ...previous, sold: true, status: "sold" } : "unavailable");
+        }
+        schedule("both");
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "promotions" }, () =>
         schedule("feed"),
       )

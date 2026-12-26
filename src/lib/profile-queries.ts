@@ -1,3 +1,4 @@
+import { applyListingAvailability, PUBLIC_WARDROBE_FILTER } from "@/lib/listing-availability";
 import type { QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { hydrateListings, type ListingRow, type ListingView } from "@/lib/listings";
@@ -37,10 +38,10 @@ export async function fetchUserPublicListings(id: string): Promise<{
   totalLikes: number;
 }> {
   const { data } = await supabase
-    .from("listings")
+    .from("marketplace_listings")
     .select("*")
     .eq("user_id", id)
-    .in("status", ["active", "sold"])
+    .or(PUBLIC_WARDROBE_FILTER)
     .order("created_at", { ascending: false });
   const rows = (data ?? []) as ListingRow[];
   const hydrated = await hydrateListings(rows, { thumbnail: true, mode: "cover" });
@@ -71,11 +72,10 @@ export async function fetchUserStats(
   const [fRes, gRes, aRes] = await Promise.all([
     supabase.from("followers").select("*", { count: "exact", head: true }).eq("following_id", id),
     supabase.from("followers").select("*", { count: "exact", head: true }).eq("follower_id", id),
-    supabase
-      .from("listings")
+    applyListingAvailability(supabase
+      .from("marketplace_listings")
       .select("*", { count: "exact", head: true })
-      .eq("user_id", id)
-      .eq("status", "active"),
+      .eq("user_id", id)),
   ]);
   return {
     followers: fRes.count ?? 0,

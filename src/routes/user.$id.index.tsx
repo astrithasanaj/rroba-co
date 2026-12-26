@@ -154,6 +154,7 @@ function UserProfile() {
   const listingsQuery = useQuery({
     queryKey: publicProfileListingsKey(id),
     queryFn: () => fetchUserPublicListings(id),
+    refetchOnMount: "always",
     staleTime: 30_000,
     placeholderData: (prev) => prev,
   });
@@ -164,6 +165,7 @@ function UserProfile() {
   const statsQuery = useQuery({
     queryKey: publicProfileStatsKey(id),
     queryFn: () => fetchUserStats(id),
+    refetchOnMount: "always",
     staleTime: 30_000,
     placeholderData: (prev) => prev,
     initialData: () => {

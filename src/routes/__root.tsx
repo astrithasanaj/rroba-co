@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useListingAvailability } from "@/hooks/useListingAvailability";
 import {
   Outlet,
   Link,
@@ -152,6 +153,7 @@ function RootComponent() {
     /^\/listing\/[^/]+\/(edit|promote|premium)$/.test(pathname);
 
   const [navRoot, setNavRoot] = useState<HTMLElement | null>(null);
+  useListingAvailability(queryClient);
 
   useEffect(() => {
     setNavRoot(document.getElementById("nav-bar-root"));

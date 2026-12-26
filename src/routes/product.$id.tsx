@@ -1,3 +1,4 @@
+import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -60,12 +61,11 @@ const META_TEXT_INK = { color: "var(--brand-ink)" } as const;
 const META_TEXT_MUTED = { color: "var(--brand-ink-muted)" } as const;
 
 async function fetchSimilarListings(category: string, excludeId: string): Promise<ListingView[]> {
-  const { data: sim } = await supabase
-    .from("listings")
+  const { data: sim } = await applyListingAvailability(supabase
+    .from("marketplace_listings")
     .select("*")
     .eq("category", category)
-    .neq("id", excludeId)
-    .eq("status", "active")
+    .neq("id", excludeId))
     .eq("sold", false)
     .limit(8);
   return hydrateListings((sim ?? []) as ListingRow[], { thumbnail: true, mode: "cover" });
@@ -94,8 +94,10 @@ function ProductDetail() {
 
   const listingQuery = useQuery({
     queryKey: productListingKey(id),
-    queryFn: () => fetchProductListing(id),
+    queryFn: () => fetchProductListing(id, queryClient),
     staleTime: PRODUCT_LISTING_STALE_MS,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
   });
 
   const listingData = listingQuery.data;
@@ -143,6 +145,11 @@ function ProductDetail() {
       return;
     }
     if (!listing) return;
+    const { data: eligible } = await applyListingAvailability(supabase.from("marketplace_listings").select("id").eq("id", listing.id)).maybeSingle();
+    if (!eligible) {
+      queryClient.setQueryData(productListingKey(id), "unavailable");
+      return;
+    }
     if (me === listing.user_id) {
       toast.error(t("product.cannot_message_self"));
       return;

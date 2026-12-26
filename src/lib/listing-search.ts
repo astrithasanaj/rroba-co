@@ -1,3 +1,4 @@
+import { applyListingAvailability } from "@/lib/listing-availability";
 // Shared listing search + brand logic for /search and /category/$slug/$gender.
 // Pure helpers are unit-tested in src/test/listing-search.test.ts.
 
@@ -179,11 +180,11 @@ export function suggestBrands(
 export const brandIndexQueryOptions = queryOptions({
   queryKey: ["brand-index"] as const,
   staleTime: 5 * 60_000,
+  refetchOnMount: "always",
   queryFn: async (): Promise<BrandEntry[]> => {
-    const { data, error } = await supabase
-      .from("listings")
-      .select("brand,gender,category")
-      .eq("status", "active")
+    const { data, error } = await applyListingAvailability(supabase
+      .from("marketplace_listings")
+      .select("brand,gender,category"))
       .neq("brand", "")
       .order("created_at", { ascending: false })
       .limit(1000);
@@ -414,10 +415,9 @@ export function applyListingFilters<T>(query: T, f: ListingFilterInput): T {
 
 /** Exact number of available listings matching the filters (no rows downloaded). */
 export async function countListings(f: ListingFilterInput): Promise<number> {
-  const base = supabase
-    .from("listings")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "active");
+  const base = applyListingAvailability(supabase
+    .from("marketplace_listings")
+    .select("id", { count: "exact", head: true }));
   const { count, error } = await applyListingFilters(base, f);
   if (error) throw error;
   return count ?? 0;

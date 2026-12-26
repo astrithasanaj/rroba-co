@@ -5,14 +5,16 @@ import { toast } from "sonner";
 import { MobileShell } from "@/components/marketplace/MobileShell";
 import { supabase } from "@/integrations/supabase/client";
 import { getCurrentUserId } from "@/hooks/useCurrentUser";
-import { hydrateListings, type ListingRow, type ListingView } from "@/lib/listings";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { applyListingAvailability } from "@/lib/listing-availability";
+import { fetchProductListing, productListingKey } from "@/lib/product-queries";
+import { useTranslation } from "@/i18n";
+import { fetchPublicProfile, publicProfileKey } from "@/lib/profile-queries";
 
 export const Route = createFileRoute("/_authenticated/buy/$id")({
   component: BuyPage,
 });
-
-type Seller = { id: string; name: string; avatar_url: string | null };
 
 const CREAM = "var(--brand-cream)";
 const CARD = "#ffffff";
@@ -25,8 +27,18 @@ const CORAL = "var(--brand-rose)";
 function BuyPage() {
   const { id } = useParams({ from: "/_authenticated/buy/$id" });
   const navigate = useNavigate({ from: "/messages" });
-  const [listing, setListing] = useState<ListingView | null>(null);
-  const [seller, setSeller] = useState<Seller | null>(null);
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+  const listingQuery = useQuery({
+    queryKey: productListingKey(id),
+    queryFn: () => fetchProductListing(id, queryClient),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
+  });
+  const listing = listingQuery.data && listingQuery.data !== "unavailable" &&
+    !listingQuery.data.sold && listingQuery.data.status === "active" ? listingQuery.data : null;
+  const sellerQuery = useQuery({ queryKey: publicProfileKey(listing?.user_id ?? ""), queryFn: () => fetchPublicProfile(listing!.user_id), enabled: !!listing?.user_id, staleTime: 60_000 });
+  const seller = sellerQuery.data ?? null;
   const [me, setMe] = useState<string | null>(null);
   const [delivery, setDelivery] = useState<"meet" | "home" | null>(null);
   const [location, setLocation] = useState("");
@@ -41,24 +53,18 @@ function BuyPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      const { data: row } = await supabase.from("listings").select("*").eq("id", id).maybeSingle();
-      if (!row) return;
-      const [h] = await hydrateListings([row as ListingRow]);
-      const { data: prof } = await supabase
-        .from("public_profiles")
-        .select("id,name,avatar_url")
-        .eq("id", row.user_id)
-        .maybeSingle();
-      if (!active) return;
-      setListing(h);
-      setSeller(prof as Seller | null);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [id]);
+    if (listingQuery.isSuccess && !listing) {
+      toast.info(t("product.unavailable"));
+      navigate({ to: "/" });
+    }
+  }, [listingQuery.isSuccess, listing, navigate, t]);
+
+  const validatePurchase = async () => {
+    const { data } = await applyListingAvailability(supabase.from("marketplace_listings").select("id").eq("id", id)).maybeSingle();
+    if (data) return true;
+    queryClient.setQueryData(productListingKey(id), "unavailable");
+    return false;
+  };
 
   const price = listing?.price ?? 0;
   const total = price;
@@ -83,6 +89,7 @@ function BuyPage() {
 
   const sendOffer = async () => {
     if (!listing || !me) return;
+    if (!await validatePurchase()) return;
     const n = Number(offerAmount.replace(",", "."));
     if (!Number.isFinite(n) || n <= 0) {
       toast.error("Shkruaj një çmim të vlefshëm");
@@ -104,6 +111,7 @@ function BuyPage() {
 
   const confirmBuy = async () => {
     if (!listing || !me) return;
+    if (!await validatePurchase()) return;
     setSubmitting(true);
     const { data: existing } = await supabase
       .from("conversations")

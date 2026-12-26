@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { defineTool, type ToolContext } from "@lovable.dev/mcp-js";
 import { z } from "zod";
+import { DATABASE_NOW } from "@/lib/listing-availability";
 
 function supabaseForUser(ctx: ToolContext) {
   return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -28,10 +29,11 @@ export default defineTool({
       return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
     }
     let q = supabaseForUser(ctx)
-      .from("listings")
+      .from("marketplace_listings")
       .select("id,title,price,brand,category,subcategory,city,created_at,user_id")
       .eq("status", "active")
       .eq("sold", false)
+      .gt("expires_at", DATABASE_NOW)
       .order("created_at", { ascending: false })
       .limit(limit ?? 20);
     if (category) q = q.eq("category", category);

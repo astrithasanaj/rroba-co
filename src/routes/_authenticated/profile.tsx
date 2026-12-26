@@ -1,3 +1,4 @@
+import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -186,11 +187,10 @@ async function fetchOffers(userId: string): Promise<{
 
 async function fetchListingsByIds(ids: string[]): Promise<ListingView[]> {
   if (ids.length === 0) return [];
-  const { data } = await supabase
-    .from("listings")
+  const { data } = await applyListingAvailability(supabase
+    .from("marketplace_listings")
     .select("*")
-    .in("id", ids)
-    .eq("status", "active")
+    .in("id", ids))
     .eq("sold", false);
   return hydrateListings((data ?? []) as ListingRow[], { thumbnail: true, mode: "cover" });
 }

@@ -1,3 +1,4 @@
+import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { Heart } from "lucide-react";
@@ -10,6 +11,8 @@ import { getCurrentUser } from "@/hooks/useCurrentUser";
 import { hydrateListings, type ListingRow, type ListingView } from "@/lib/listings";
 import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
 import { useTranslation } from "@/i18n";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 export const Route = createFileRoute("/favorites")({
   component: () => (
@@ -24,7 +27,10 @@ type LoadState = "loading" | "ready" | "error";
 function Favorites() {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [items, setItems] = useState<ListingView[]>([]);
+  const queryClient = useQueryClient();
+  const { user } = useCurrentUser();
+  const itemsQuery = useQuery<ListingView[]>({ queryKey: ["favorites-available", user?.id ?? "anonymous"], enabled: false });
+  const items = itemsQuery.data ?? [];
   const [state, setState] = useState<LoadState>("loading");
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -50,16 +56,15 @@ function Favorites() {
         const ids = (likes ?? []).map((l) => l.listing_id);
         if (ids.length === 0) {
           if (active) {
-            setItems([]);
+            queryClient.setQueryData(["favorites-available", u.user.id], []);
             setState("ready");
           }
           return;
         }
-        const { data, error } = await supabase
-          .from("listings")
+        const { data, error } = await applyListingAvailability(supabase
+          .from("marketplace_listings")
           .select("*")
-          .in("id", ids)
-          .eq("status", "active")
+          .in("id", ids))
           .eq("sold", false);
         if (error) throw error;
         const hydrated = await hydrateListings((data ?? []) as ListingRow[], {
@@ -67,7 +72,7 @@ function Favorites() {
           mode: "cover",
         });
         if (active) {
-          setItems(hydrated);
+          queryClient.setQueryData(["favorites-available", u.user.id], hydrated);
           setState("ready");
         }
       } catch {
@@ -77,7 +82,7 @@ function Favorites() {
     return () => {
       active = false;
     };
-  }, [navigate, reloadKey]);
+  }, [navigate, reloadKey, user?.id, queryClient]);
 
   const count = items.length;
 

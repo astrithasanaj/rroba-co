@@ -1,3 +1,4 @@
+import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -459,11 +460,12 @@ function SearchPage() {
   const resultsQuery = useQuery({
     queryKey: ["search-results", { ...filterInput, brandVariants, section: section ?? null, sort }] as const,
     enabled: resultsEnabled,
+    refetchOnMount: "always",
     staleTime: 30_000,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[1].genderTab === genderTab ? previous : undefined,
     queryFn: async () => {
-      let query = supabase.from("listings").select("*").eq("status", "active");
+      let query = applyListingAvailability(supabase.from("marketplace_listings").select("*"));
       query = applyListingFilters(query, { ...filterInput, brandIndex });
       if (sort === "price_asc") query = query.order("price", { ascending: true }).order("created_at", { ascending: false });
       else if (sort === "price_desc") query = query.order("price", { ascending: false }).order("created_at", { ascending: false });
@@ -476,7 +478,7 @@ function SearchPage() {
         .eq("status", "active")
         .gt("ends_at", new Date().toISOString());
       const boostedIds = new Set((activeBoosts ?? []).map((p) => p.listing_id));
-      const sorted = [...(data ?? [])].sort((a, b) => {
+      const sorted = [...((data ?? []) as ListingRow[])].sort((a, b) => {
         const aBoosted = boostedIds.has(a.id) ? 1 : 0;
         const bBoosted = boostedIds.has(b.id) ? 1 : 0;
         return bBoosted - aBoosted;
@@ -487,6 +489,7 @@ function SearchPage() {
   const resultCountQuery = useQuery({
     queryKey: ["search-results-count", { ...filterInput, brandVariants }] as const,
     enabled: resultsEnabled,
+    refetchOnMount: "always",
     staleTime: 30_000,
     queryFn: () => countListings({ ...filterInput, brandIndex }),
   });
@@ -521,7 +524,7 @@ function SearchPage() {
       let counts: Record<string, number> = {};
       if (list.length > 0) {
         const ids = list.map((p) => p.id);
-        const { data: cnt } = await supabase.from("listings").select("user_id").in("user_id", ids).eq("status", "active");
+        const { data: cnt } = await applyListingAvailability(supabase.from("marketplace_listings").select("user_id").in("user_id", ids));
         (cnt ?? []).forEach((r: any) => {
           counts[r.user_id] = (counts[r.user_id] ?? 0) + 1;
         });

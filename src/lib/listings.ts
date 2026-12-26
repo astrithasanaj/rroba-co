@@ -19,6 +19,7 @@ export type ListingRow = {
   gender: string;
   delivery?: string[];
   created_at: string;
+  expires_at?: string;
 };
 
 export type ListingView = ListingRow & {
