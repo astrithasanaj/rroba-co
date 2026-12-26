@@ -2,7 +2,8 @@
 
 - [x] Align app-wide typography and secondary headers while preserving all behavior, palette, and safe-area ownership.
 - [x] Verify computed styles, five phone sizes, both languages, tests/typecheck/build, and deliver screenshots/report.
-- [ ] Compare against the missing white Rroba / black Tise screenshots when supplied.
+- [x] Compare the five supplied Tise references with current rendered typography; retain the latest Home monogram removal.
+- [x] Verify remaining picker-header alignment, five phone sizes/both languages, scaling, and requested checks; deliver updated evidence.
 
 - [x] Correct top safe-area ownership across ordinary pages and fullscreen controls without changing bottom navigation or chat keyboard handling.
 - [x] Verify simulated insets, mobile sizes, navigation, tests, typecheck and build; deliver a report distinguishing native checks.

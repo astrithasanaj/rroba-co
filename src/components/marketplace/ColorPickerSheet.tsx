@@ -78,7 +78,7 @@ export function ColorPickerSheet({
       }}
     >
       <div
-        className="shrink-0"
+        className="type-picker-header shrink-0"
         style={{
           background: "var(--background)",
           paddingTop: "calc(var(--rroba-fixed-top, var(--rroba-safe-top)) + 12px)",
@@ -103,7 +103,7 @@ export function ColorPickerSheet({
         >
           <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
         </button>
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <div className="type-nav-title" style={{ display: "flex", flexDirection: "column" }}>
           <h2 className="text-base font-medium" style={{ color: "var(--brand-ink)" }}>
             Zgjedh ngjyrën
           </h2>
@@ -111,6 +111,7 @@ export function ColorPickerSheet({
             Mund të zgjedhësh deri në dy ngjyra.
           </p>
         </div>
+        <span aria-hidden="true" />
       </div>
 
         <div className="flex-1 overflow-y-auto px-5 pb-6">

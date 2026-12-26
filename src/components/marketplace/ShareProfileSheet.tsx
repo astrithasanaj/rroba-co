@@ -227,7 +227,7 @@ export function ShareProfileSheet({
         className="flex flex-col border-0 p-0"
         style={{ backgroundColor: "var(--brand-surface)" }}
       >
-        <div className="flex items-center gap-3 px-4 pt-5 pb-2">
+        <div className="type-picker-header px-4 pt-5 pb-2">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
@@ -240,9 +240,10 @@ export function ShareProfileSheet({
           >
             <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
           </button>
-          <h2 className="text-[17px] font-bold" style={{ color: "var(--brand-ink)" }}>
+          <h2 className="type-nav-title" style={{ color: "var(--brand-ink)" }}>
             Ndaj profilin
           </h2>
+          <span aria-hidden="true" />
         </div>
 
         {/* Story-format preview */}

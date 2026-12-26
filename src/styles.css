@@ -465,6 +465,24 @@ button[style*="font-weight: 900"] { font-weight: 600 !important; }
 .type-nav-header > :first-child:not(h1):not(h2):not(.type-nav-title) { grid-column: 1; grid-row: 1; justify-self: start; }
 .type-nav-header > :last-child:not(h1):not(h2):not(.type-nav-title) { grid-column: 3; grid-row: 1; justify-self: end; }
 .type-nav-header > :is(button, a) { min-width: 44px; min-height: 44px; }
+/* Picker headers retain their existing viewport inset and vertical spacing. */
+.type-picker-header {
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 0 !important;
+}
+.type-picker-header > .type-nav-title {
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.type-picker-header .type-nav-title h2 {
+  font-size: var(--type-page-size);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -.2px;
+}
 .type-discovery-title.type-discovery-title {
   font-size: 2.25rem !important;
   font-weight: 700 !important;

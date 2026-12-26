@@ -276,6 +276,7 @@ export function SizePickerSheet({
       }}
     >
       <div
+        className="type-picker-header shrink-0"
         style={{
           background: "var(--background)",
           paddingTop: "calc(var(--rroba-fixed-top, var(--rroba-safe-top)) + 12px)",
@@ -300,9 +301,10 @@ export function SizePickerSheet({
         >
           <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
         </button>
-        <h2 className="text-base font-medium" style={{ color: "var(--brand-ink)" }}>
+        <h2 className="type-nav-title" style={{ color: "var(--brand-ink)" }}>
           Zgjedh madhësinë
         </h2>
+        <span aria-hidden="true" />
       </div>
       <div style={{ flex: 1, overflowY: "auto" }} className="px-5 pb-8 pt-4">
           <h2 className="mb-5 text-2xl font-bold leading-tight">Çfarë madhësie është në etiketë?</h2>
