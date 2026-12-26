@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 export type CreateScreen = {
   step: 1 | 2 | 3;
+  photoId?: string;
   picker?: "category" | "brand" | "size" | "color" | "city";
   path?: string[];
   depth?: number;

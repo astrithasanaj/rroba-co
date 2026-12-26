@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Add local non-destructive 4:5 photo editing, stable photo identities, and thumbnail/editor integration without changing camera/publishing.
+- [x] Verify export framing, independent edits/cover/delete/back, five phone sizes, both languages, tests/typecheck/build, and deliver screenshots/report.
+- [ ] Verify real HEIC and native pinch/pan on physical TestFlight; waits on device access and a genuine iPhone HEIC sample.
+
 - [x] Inspect listing photo inputs, historical configuration and official Despia picker documentation; change only the library input to image-only routing.
 - [x] Verify separate photo/camera controls, simulated selections and unchanged presentation; run existing tests, typecheck and build.
 - [ ] Verify photo library/albums, camera and real HEIC on physical iPhone/TestFlight; waits on device access and current Despia runtime information.

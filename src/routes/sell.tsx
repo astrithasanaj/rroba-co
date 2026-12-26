@@ -1,6 +1,6 @@
 import "@/components/marketplace/create-listing/create-listing.css";
-import { createFileRoute, useBlocker, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { ClientOnly, createFileRoute, useBlocker, useNavigate } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Camera, Images, Info, Loader2, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,7 @@ import {
   ColorSwatch,
 } from "@/components/marketplace/create-listing/CreateAttributeSheet";
 import { useCreateNavigation } from "@/components/marketplace/create-listing/useCreateNavigation";
+import { changePhoto, releasePhoto, type PhotoEdit } from "@/components/marketplace/create-listing/photo-editing";
 import { createDetailErrors, createPriceValid } from "@/lib/create-listing-validation";
 import {
   AlertDialog,
@@ -58,6 +59,7 @@ export const Route = createFileRoute("/sell")({
 const MAX_PHOTOS = 8;
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+const PhotoEditor = lazy(() => import("@/components/marketplace/create-listing/PhotoEditor"));
 function SellPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -116,7 +118,7 @@ function SellPage() {
       else setUserId(user.id);
     });
   }, [navigate]);
-  useEffect(() => () => imageRef.current.forEach((i) => URL.revokeObjectURL(i.previewUrl)), []);
+  useEffect(() => () => imageRef.current.forEach(releasePhoto), []);
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
@@ -182,7 +184,8 @@ function SellPage() {
         }
         try {
           const source = await normalizeFile(file);
-          added.push({ file: source, previewUrl: URL.createObjectURL(source), mime: source.type });
+          const originalUrl = URL.createObjectURL(source);
+          added.push({ id: crypto.randomUUID(), originalFile: source, originalUrl, file: source, previewUrl: originalUrl, mime: source.type });
         } catch {
           toast.error(t("create.invalid_image", { name: file.name }));
         }
@@ -198,19 +201,24 @@ function SellPage() {
       if (cameraRef.current) cameraRef.current.value = "";
     }
   };
-  const removeImage = (idx: number) =>
-    setImages((prev) => {
-      const next = [...prev];
-      const [removed] = next.splice(idx, 1);
-      if (removed) URL.revokeObjectURL(removed.previewUrl);
-      return next;
-    });
-  const makeMain = (idx: number) =>
-    setImages((prev) => {
-      const next = [...prev];
-      const [image] = next.splice(idx, 1);
-      return image ? [image, ...next] : prev;
-    });
+  const removePhoto = (id: string) => {
+    const removed = imageRef.current.find((item) => item.id === id);
+    if (removed) releasePhoto(removed);
+    setImages((prev) => changePhoto(prev, { type: "remove", id }));
+  };
+  const removeImage = (idx: number) => {
+    const photo = imageRef.current[idx];
+    if (photo) removePhoto(photo.id);
+  };
+  const editorPhoto = images.find((item) => item.id === screen.photoId);
+  const savePhoto = (id: string, file: File, edit: PhotoEdit) => {
+    const previous = imageRef.current.find((item) => item.id === id);
+    if (!previous) return;
+    const previewUrl = URL.createObjectURL(file);
+    if (previous.previewUrl !== previous.originalUrl) URL.revokeObjectURL(previous.previewUrl);
+    setImages((prev) => changePhoto(prev, { type: "confirm", id, file, previewUrl, edit }));
+    nav.back();
+  };
   const continueDetails = () => {
     if (images.length < 1) {
       setErrors(["photos"]);
@@ -307,7 +315,7 @@ function SellPage() {
       images={images}
       onAdd={() => fileRef.current?.click()}
       onRemove={removeImage}
-      onMain={makeMain}
+      onEdit={(photoId) => nav.go({ ...screen, photoId })}
     />
   );
   const invalid = (key: string) => errors.includes(key);
@@ -327,8 +335,8 @@ function SellPage() {
       <div className="relative flex h-full w-full max-w-[480px] flex-col overflow-hidden bg-background">
         <div
           className="flex min-h-0 flex-1 flex-col"
-          inert={!!screen.picker}
-          aria-hidden={!!screen.picker}
+          inert={!!screen.picker || !!screen.photoId}
+          aria-hidden={!!screen.picker || !!screen.photoId}
         >
           <CreateHeader step={screen.step} onBack={onBack} onClose={requestLeave} />
           <div
@@ -550,7 +558,7 @@ function SellPage() {
                   <div className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-xl bg-muted">
                     {images.map((image, i) => (
                       <figure
-                        key={image.previewUrl}
+                        key={image.id}
                         className="relative w-full shrink-0 snap-center"
                       >
                         <img
@@ -673,6 +681,12 @@ function SellPage() {
             }}
           />
         )}
+        {editorPhoto && <ClientOnly><Suspense fallback={<div className="fixed inset-0 z-[100000] grid place-items-center bg-background" role="status"><Loader2 size={24} className="animate-spin text-primary" /></div>}>
+          <PhotoEditor key={editorPhoto.id} photo={editorPhoto} isMain={images[0]?.id === editorPhoto.id}
+            onCancel={nav.back} onSave={(file, edit) => savePhoto(editorPhoto.id, file, edit)}
+            onDelete={() => { removePhoto(editorPhoto.id); nav.back(); }}
+            onMain={() => setImages((prev) => changePhoto(prev, { type: "main", id: editorPhoto.id }))} />
+        </Suspense></ClientOnly>}
         <AlertDialog
           open={discardOpen || blocker.status === "blocked"}
           onOpenChange={(open) => {

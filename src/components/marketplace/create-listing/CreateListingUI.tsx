@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Images, Lightbulb, Plus, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Images, Lightbulb, Pencil, Plus, X } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import guideMain from "@/assets/sell-guide-main.webp.asset.json";
 import guideDetail from "@/assets/sell-guide-detail.webp.asset.json";
 import guideLabel from "@/assets/sell-guide-label.webp.asset.json";
 import guideBack from "@/assets/sell-guide-back.webp.asset.json";
-export type PendingImage = { file: File; previewUrl: string; mime: string };
+import type { PendingImage } from "./photo-editing";
+export type { PendingImage } from "./photo-editing";
 export const inputClass =
   "w-full rounded-xl border border-border bg-background px-4 text-base text-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/15";
 export function CreateHeader({
@@ -90,38 +91,38 @@ export function PhotoStrip({
   images,
   onAdd,
   onRemove,
-  onMain,
+  onEdit,
 }: {
   images: PendingImage[];
   onAdd: () => void;
   onRemove: (i: number) => void;
-  onMain: (i: number) => void;
+  onEdit: (id: string) => void;
 }) {
   const { t } = useTranslation();
   return (
     <div className="no-scrollbar flex gap-2 overflow-x-auto py-2" aria-label={t("create.photos")}>
       {images.map((image, i) => (
         <div
-          key={image.previewUrl}
-          className="relative size-[84px] shrink-0 overflow-hidden rounded-xl bg-muted"
+          key={image.id}
+          className="relative h-[105px] w-[84px] shrink-0 overflow-hidden rounded-xl bg-muted"
         >
           <img
             src={image.previewUrl}
             alt={t("create.photo_number", { number: i + 1 })}
             width={84}
-            height={84}
+            height={105}
             className="size-full object-cover"
           />
           <button
-            aria-label={t("create.make_main", { number: i + 1 })}
-            onClick={() => onMain(i)}
-            className="absolute inset-x-0 top-0 h-11"
-          />
-          {i === 0 && (
-            <span className="pointer-events-none absolute left-1 top-1 rounded-md bg-primary px-1.5 text-[13px] font-semibold text-primary-foreground">
-              1
-            </span>
-          )}
+            aria-label={t("create.photo_edit_number", { number: i + 1 })}
+            onClick={() => onEdit(image.id)}
+            className="absolute inset-0"
+          >
+            <span className="absolute right-[5px] top-[5px] grid size-6 place-items-center rounded-full bg-black/48 text-white"><Pencil size={13} aria-hidden /></span>
+          </button>
+          <span className={`pointer-events-none absolute left-1 top-1 rounded-md px-1.5 text-[13px] font-semibold text-white ${i === 0 ? "bg-primary" : "bg-black/48"}`}>
+            {i + 1}
+          </span>
           <button
             aria-label={t("create.remove_photo", { number: i + 1 })}
             onClick={() => onRemove(i)}
@@ -137,7 +138,7 @@ export function PhotoStrip({
         <button
           aria-label={t("create.add_photo")}
           onClick={onAdd}
-          className="grid size-[84px] shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
+          className="grid h-[105px] w-[84px] shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground"
         >
           <Plus size={27} />
         </button>
