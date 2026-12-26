@@ -496,23 +496,17 @@ function HomePage() {
           style={{ backgroundColor: PAGE_BG }}
         >
           <div
-            className="grid items-center"
+            className="relative grid items-center"
             style={{
               gridTemplateColumns: "44px minmax(0, 1fr) 44px",
               height: 52,
               padding: "0 8px 0 14px",
             }}
           >
-            <h1
-              className="type-brand italic"
-              aria-label="Rroba"
-              style={{ color: INK, "--type-display-size": "34px" } as React.CSSProperties}
-            >
-              R
-            </h1>
+            <span aria-hidden="true" />
             <div
               className="flex items-center justify-center"
-              style={{ gap: 26, minWidth: 0 }}
+              style={{ gap: 26, minWidth: 0, position: "absolute", left: "50%", transform: "translateX(-50%)" }}
               role="tablist"
             >
               <TabButton active={tab === "for-you"} onClick={() => handleTabChange("for-you")}>
@@ -524,7 +518,7 @@ function HomePage() {
             </div>
             <Link
               to="/notifications"
-              className="relative grid h-11 w-11 place-items-center"
+              className="relative col-start-3 grid h-11 w-11 place-items-center"
               aria-label={t("home.notifications_aria")}
             >
               <Bell className="h-6 w-6" strokeWidth={1.7} style={{ color: INK }} />
