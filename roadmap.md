@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Correct top safe-area ownership across ordinary pages and fullscreen controls without changing bottom navigation or chat keyboard handling.
+- [x] Verify simulated insets, mobile sizes, navigation, tests, typecheck and build; deliver a report distinguishing native checks.
+- [ ] Confirm current Despia status-bar settings and verify on physical TestFlight; waits on native configuration/device access.
+
 - [x] Match the own-profile reference with scoped presentation only.
 - [x] Verify computed mobile styles, isolated profile states, tests and build; provide screenshots/report without publishing.
 

@@ -423,8 +423,8 @@ function EditListingPage() {
 
   return (
     <div
-      className="fixed inset-0 flex justify-center"
-      style={{ background: PAGE, height: "100dvh", overflow: "hidden" }}
+      className="rroba-safe-viewport fixed inset-0 flex justify-center"
+      style={{ background: PAGE, height: "calc(100dvh - var(--rroba-safe-top))", overflow: "hidden" }}
     >
       <div
         className="relative flex h-full w-full max-w-[480px] flex-col"
@@ -889,7 +889,7 @@ function EditListingPage() {
             </div>
             <div
               className="overflow-y-auto px-5 pb-6 pt-2"
-              style={{ height: "calc(100dvh - 76px)" }}
+              style={{ height: "calc(100dvh - var(--rroba-safe-top) - 76px)" }}
             >
               {catSheet === "category" && (
                 <div className="grid grid-cols-2 gap-3">

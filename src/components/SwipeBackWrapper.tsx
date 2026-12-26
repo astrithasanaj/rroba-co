@@ -29,6 +29,7 @@ export function SwipeBackWrapper({
       {/* Dark overlay that sits above the (revealed) previous page. */}
       <div
         ref={overlayRef}
+        className="rroba-swipe-overlay"
         aria-hidden
         style={{
           position: "fixed",
@@ -44,10 +45,10 @@ export function SwipeBackWrapper({
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        className={className}
+        className={`rroba-swipe-page ${className ?? ""}`}
         style={{
           position: "relative",
-          minHeight: "100dvh",
+          minHeight: "calc(100dvh - var(--rroba-frame-inset, 0px))",
           background: "var(--brand-surface)",
           willChange: "transform",
           touchAction: "pan-y",

@@ -493,7 +493,7 @@ function HomePage() {
       <div style={{ backgroundColor: PAGE_BG, minHeight: "100%" }}>
         <header
           className="sticky top-0 z-30"
-          style={{ backgroundColor: PAGE_BG, paddingTop: "env(safe-area-inset-top, 0px)" }}
+          style={{ backgroundColor: PAGE_BG }}
         >
           <div
             className="grid items-center"

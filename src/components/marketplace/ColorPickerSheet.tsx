@@ -81,7 +81,7 @@ export function ColorPickerSheet({
         className="shrink-0"
         style={{
           background: "var(--background)",
-          paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)",
+          paddingTop: "calc(var(--rroba-fixed-top, var(--rroba-safe-top)) + 12px)",
           paddingBottom: 12,
           paddingLeft: 16,
           paddingRight: 16,

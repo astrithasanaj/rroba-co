@@ -180,10 +180,11 @@ function RootComponent() {
       <LanguageProvider>
         <UserCollectionsProvider>
           <div
+            className="rroba-app-frame"
+            data-fullbleed={/^\/product\/[^/]+\/?$/.test(pathname) || undefined}
             style={{
               position: "relative",
               width: "100%",
-              height: "100dvh",
               overflow: "hidden",
             }}
           >

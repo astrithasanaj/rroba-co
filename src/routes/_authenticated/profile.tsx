@@ -734,7 +734,7 @@ function ProfilePage() {
             <div style={{ width: 72 }} />
           </div>
 
-          <div style={{ overflowY: "auto", height: "calc(100dvh - 60px)", paddingBottom: 40 }}>
+          <div style={{ overflowY: "auto", height: "calc(100dvh - var(--rroba-safe-top) - 60px)", paddingBottom: 40 }}>
             <p
               style={{
                 fontSize: 13,

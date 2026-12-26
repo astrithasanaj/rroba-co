@@ -321,8 +321,8 @@ function SellPage() {
   )[condition];
   return (
     <div
-      className="create-listing fixed inset-0 z-40 flex justify-center bg-background text-foreground"
-      style={{ height: viewportHeight ?? "100dvh" }}
+      className="rroba-safe-viewport create-listing fixed inset-0 z-40 flex justify-center bg-background text-foreground"
+      style={{ height: `calc(${viewportHeight ? `${viewportHeight}px` : "100dvh"} - var(--rroba-safe-top))` }}
     >
       <div className="relative flex h-full w-full max-w-[480px] flex-col overflow-hidden bg-background">
         <div

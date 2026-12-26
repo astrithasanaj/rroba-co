@@ -245,6 +245,7 @@ export function CategoryPickerSheet({
   return (
     <div
       ref={pageRef}
+      className="rroba-safe-viewport"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}

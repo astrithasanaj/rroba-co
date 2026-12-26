@@ -21,7 +21,7 @@ export function CreateHeader({
   return (
     <header
       className="flex shrink-0 items-center gap-2 px-4 pb-3"
-      style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 10px)" }}
+      style={{ paddingTop: 10 }}
     >
       {step > 1 && (
         <button

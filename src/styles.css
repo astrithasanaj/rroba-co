@@ -44,6 +44,11 @@
 }
 
 :root {
+  /* Despia injects this on the document root; do not redefine its variables.
+     A zero WebKit env value does not override a supplied native inset. */
+  --rroba-safe-top: var(--safe-area-top, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+  --rroba-safe-left: var(--safe-area-left, var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+  --rroba-safe-right: var(--safe-area-right, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
   --radius: 1rem;
   --type-display-size: 40px;
   --type-page-size: 24px;
@@ -218,6 +223,51 @@ input::placeholder, textarea::placeholder {
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .bottom-nav--glass { background: var(--background); }
+}
+
+/* The frame owns the inset for normal, absolute and sticky page content.
+   Viewport-fixed portals have a separate owner below. Bottom edges stay put. */
+.rroba-app-frame {
+  --rroba-frame-inset: var(--rroba-safe-top);
+  top: var(--rroba-safe-top);
+  height: calc(100dvh - var(--rroba-safe-top));
+}
+.rroba-app-frame[data-fullbleed] {
+  --rroba-frame-inset: 0px;
+  top: 0;
+  height: 100dvh;
+}
+.rroba-safe-viewport {
+  top: var(--rroba-fixed-top, var(--rroba-safe-top)) !important;
+}
+/* will-change: transform makes the swipe page a fixed-position containing
+   block. Its descendants are already below the frame's safe top. */
+.rroba-swipe-page { --rroba-fixed-top: 0px; }
+.rroba-swipe-overlay { top: var(--rroba-frame-inset, var(--rroba-safe-top)) !important; }
+.rroba-safe-sheet[data-safe-area="viewport"] {
+  top: var(--rroba-safe-top) !important;
+  height: calc(100dvh - var(--rroba-safe-top)) !important;
+}
+.rroba-safe-sheet {
+  max-height: calc(100dvh - var(--rroba-safe-top));
+}
+.rroba-safe-dialog {
+  top: calc((100dvh + var(--rroba-safe-top)) / 2);
+  max-height: calc(100dvh - var(--rroba-safe-top));
+  overflow-y: auto;
+}
+/* Enlarge legacy back/close hit areas without changing icon, circle or spacing. */
+:where(:is(button, a):is([aria-label="Kthehu"], [aria-label="Back"], [aria-label="Mbyll"], [aria-label="Close"]):not([style*="position"]):not([class*="absolute"]):not([class*="fixed"])) {
+  position: relative;
+}
+:is(button, a):is([aria-label="Kthehu"], [aria-label="Back"], [aria-label="Mbyll"], [aria-label="Close"])::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max(100%, 44px);
+  height: max(100%, 44px);
 }
 
 .page-wrapper {

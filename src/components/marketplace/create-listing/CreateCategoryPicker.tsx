@@ -78,7 +78,7 @@ export function CreateCategoryPicker({
     <div className="create-listing-category flex h-full flex-col bg-background">
       <header
         className="grid grid-cols-[44px_1fr_44px] items-center px-4 pb-3"
-        style={{ paddingTop: "calc(env(safe-area-inset-top,0px) + 10px)" }}
+        style={{ paddingTop: 10 }}
       >
         <button
           aria-label={t("common.back")}

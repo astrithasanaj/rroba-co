@@ -1147,11 +1147,11 @@ function OnboardingFlow() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
+      className="rroba-safe-viewport fixed inset-0 z-50 flex items-center justify-center"
       style={{ background: step === 0 || step === 6 ? DARK : CREAM }}
     >
       <div
-        className="relative mx-auto flex h-[100dvh] w-full max-w-[480px] flex-col"
+        className="relative mx-auto flex h-full w-full max-w-[480px] flex-col"
         style={{ background: step === 0 || step === 6 ? DARK : CREAM }}
       >
         {content}

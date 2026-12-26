@@ -266,7 +266,7 @@ export function ReviewsSheet({
           <div
             style={{
               overflowY: "auto",
-              height: "calc(100dvh - 60px)",
+              height: "calc(100dvh - var(--rroba-safe-top) - 60px)",
               padding: "14px 16px 40px",
             }}
           >

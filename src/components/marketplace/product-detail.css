@@ -14,7 +14,7 @@
   background: var(--brand-rose-soft);
 }
 .product-floating-controls {
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + var(--rroba-safe-top));
   pointer-events: none;
 }
 .product-icon-button { width: 52px; height: 52px; flex-shrink: 0; }
@@ -90,9 +90,9 @@
 .product-viewer { position: fixed; inset: 0; z-index: 2147483646; background: #000; color: #fff; outline: none; touch-action: none; overflow: hidden; overscroll-behavior: contain; }
 .product-viewer-surface { width: 100%; height: 100%; display: grid; place-items: center; touch-action: none; }
 .product-viewer-image { width: 100%; height: 100%; object-fit: contain; user-select: none; }
-.product-viewer-close { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 16px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgb(35 35 35 / 65%); color: #fff; }
+.product-viewer-close { position: absolute; top: calc(14px + var(--rroba-safe-top)); right: 16px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: rgb(35 35 35 / 65%); color: #fff; }
 .product-viewer-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.product-viewer-counter { position: absolute; top: calc(20px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 5px 12px; border-radius: 20px; font-size: 15px; font-weight: 500; background: rgb(35 35 35 / 65%); pointer-events: none; }
+.product-viewer-counter { position: absolute; top: calc(20px + var(--rroba-safe-top)); left: 50%; transform: translateX(-50%); padding: 5px 12px; border-radius: 20px; font-size: 15px; font-weight: 500; background: rgb(35 35 35 / 65%); pointer-events: none; }
 .product-viewer, .product-viewer-overlay { transition: opacity 140ms ease-out; }
 .product-viewer[data-closing="true"], .product-viewer-overlay[data-closing="true"] { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .product-viewer, .product-viewer-overlay { transition: none; } }
