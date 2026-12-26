@@ -104,7 +104,7 @@ export function MainCategoryCarousel({ onPick }: { onPick: (key: string) => void
                 className="h-full w-full object-cover"
               />
             </span>
-            <span className="mt-2 block min-h-[34px] text-center text-[13px] font-medium leading-[1.25]" style={{ color: INK }}>
+            <span className="type-category-label mt-2 block min-h-[34px] text-center text-[13px] font-medium leading-[1.25]" style={{ color: INK }}>
               {tCategory(label, t)}
             </span>
           </button>
@@ -166,7 +166,7 @@ export function ShortcutCarousel({
               />
             </span>
             <span
-              className="mt-2 block truncate text-center text-[13px] font-medium leading-tight"
+              className="type-category-label mt-2 block truncate text-center text-[13px] font-medium leading-tight"
               style={{ color: active ? PLUM : INK, fontWeight: active ? 600 : 500 }}
             >
               {t(SHORTCUTS[id].labelKey)}

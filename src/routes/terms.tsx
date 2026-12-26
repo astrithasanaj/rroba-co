@@ -35,7 +35,8 @@ function TermsPage() {
 
   return (
     <div style={{ position: "absolute", inset: 0, overflowY: "auto", background: CREAM }}>
-      <div className="mx-auto w-full max-w-[520px] px-5 pt-4 pb-14">
+      <div className="mx-auto w-full max-w-[520px] px-5 pb-14">
+        <header className="type-nav-header -mx-5">
         <Link
           to="/auth/signup-full"
           aria-label={language === "en" ? "Back" : "Kthehu"}
@@ -59,6 +60,7 @@ function TermsPage() {
         >
           {doc.title}
         </h1>
+        </header>
         <div style={{ fontSize: 12, color: MUTED, marginTop: 4 }}>{doc.updated}</div>
 
         <div className="mt-4 space-y-3">

@@ -432,7 +432,7 @@ function EditListingPage() {
       >
         {/* Header — mirrors sell.tsx TopBar */}
         <header
-          className="sticky top-0 z-10 flex items-center justify-between px-4 py-3"
+          className="type-nav-header sticky top-0 z-10 flex items-center justify-between px-4 py-3"
           style={{ background: PAGE }}
         >
           <div className="flex w-20 justify-start">

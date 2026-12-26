@@ -234,7 +234,7 @@ function AdminPromotions() {
     <MobileShell hideNav>
       <div className="min-h-screen" style={{ backgroundColor: CREAM }}>
         <header
-          className="sticky top-0 z-30 flex items-center px-4 pt-4 pb-3"
+          className="type-nav-header sticky top-0 z-30 flex items-center px-4 pt-4 pb-3"
           style={{ backgroundColor: CREAM }}
         >
           <button

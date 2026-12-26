@@ -228,6 +228,7 @@ export function ReviewsSheet({
         >
           {/* Header */}
           <div
+            className="type-nav-header"
             style={{
               display: "flex",
               alignItems: "center",
@@ -251,8 +252,8 @@ export function ReviewsSheet({
                 <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
               </button>
             </div>
-            <div style={{ textAlign: "center", flex: 1 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: INK }}>{t("reviews.title")}</div>
+            <div className="type-nav-title" style={{ textAlign: "center", flex: 1 }}>
+              <div className="type-nav-title" style={{ color: INK }}>{t("reviews.title")}</div>
               {sellerUsername && (
                 <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>
                   {t("reviews.for_user", { name: sellerUsername })}

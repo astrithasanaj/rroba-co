@@ -315,7 +315,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
         }}
       >
         <header
-          className="messages-inbox-header"
+          className="messages-inbox-header type-nav-header"
           style={{ backgroundColor: SURFACE, flexShrink: 0 }}
         >
           {mode === "archive" ? (
@@ -363,7 +363,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                     onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, tab: t, view: "list" }) })}
                     className={`messages-segment ${FOCUS_RING}`}
                     style={{
-                      fontSize: 16,
+                      fontSize: "0.84375rem",
                       fontWeight: active ? 600 : 500,
                       color: active ? "var(--primary-foreground)" : INK_SECONDARY,
                       backgroundColor: active ? "var(--primary)" : "transparent",
@@ -647,7 +647,7 @@ function NewMessage({ me }: { me: string }) {
         }}
       >
         <header
-          className="sticky top-0 z-30 flex items-center gap-3 px-5 pt-5 pb-3"
+          className="type-nav-header sticky top-0 z-30"
           style={{ backgroundColor: SURFACE }}
         >
           <button

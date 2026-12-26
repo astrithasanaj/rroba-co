@@ -338,7 +338,7 @@ function SellPage() {
               e.target.scrollIntoView({ block: "nearest" });
             }}
           >
-            <h1 className="mb-5 mt-2 text-[28px] font-bold leading-tight">
+            <h1 className="type-creation-title">
               {t(
                 screen.step === 1
                   ? "create.title"

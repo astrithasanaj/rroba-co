@@ -171,7 +171,7 @@ function NotificationsPage() {
   return (
     <MobileShell>
       <header
-        className="sticky top-0 z-30 flex items-center gap-3 px-4 py-4"
+        className="type-nav-header sticky top-0 z-30 flex items-center gap-3 px-4 py-4"
         style={{ backgroundColor: SURFACE, borderBottom: `1px solid ${DIVIDER}` }}
       >
         <button

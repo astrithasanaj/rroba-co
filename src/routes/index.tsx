@@ -575,7 +575,7 @@ function TabButton({
         minHeight: 44,
         background: "transparent",
         color: active ? WINE : MUTED,
-        fontSize: 16,
+        fontSize: "0.9375rem",
         fontWeight: active ? 600 : 500,
       }}
     >

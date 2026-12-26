@@ -36,11 +36,11 @@
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
   --font-display: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.4;
-  --text-sm: 1rem;
-  --text-sm--line-height: 1.45;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --text-xs: .75rem;
+  --text-xs--line-height: 1.33334;
+  --text-sm: .875rem;
+  --text-sm--line-height: 1.35715;
 }
 
 :root {
@@ -51,12 +51,12 @@
   --rroba-safe-right: var(--safe-area-right, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
   --radius: 1rem;
   --type-display-size: 40px;
-  --type-page-size: 24px;
-  --type-section-size: 19px;
-  --type-product-size: 15px;
-  --type-ui-size: 16px;
-  --type-button-size: 15px;
-  --type-meta-size: 13px;
+  --type-page-size: 1rem;
+  --type-section-size: 1.125rem;
+  --type-product-size: .84375rem;
+  --type-ui-size: .9375rem;
+  --type-button-size: .875rem;
+  --type-meta-size: .8125rem;
   --type-nav-size: 11px;
 
   /* Rroba merkevare-palett — kildepunkt for hardkodede farger i appen.
@@ -146,8 +146,9 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-synthesis-weight: none;
     font-size: var(--type-ui-size);
-    line-height: 1.45;
+    line-height: 1.4;
     -webkit-font-smoothing: antialiased;
     overflow: hidden !important;
     position: fixed !important;
@@ -368,25 +369,23 @@ input::placeholder, textarea::placeholder {
   flex-shrink: 0;
 }
 
-/* Shared text roles override legacy per-screen typography, never colors or geometry. */
-h1:not(.type-brand):not(.type-product):not(.type-profile-handle),
-.type-page-title {
+/* Central text roles: use explicit discovery/creation roles, not oversized global h1s. */
+h1:where(:not(.type-brand):not(.type-product):not(.type-profile-handle)),
+.type-page-title, .type-nav-title {
   font-family: var(--font-sans) !important;
   font-size: var(--type-page-size) !important;
   font-weight: 600 !important;
   font-style: normal !important;
-  line-height: 1.2 !important;
-  letter-spacing: 0 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.2px !important;
 }
-
-h2:not(.type-page-title), h3:not(.type-editorial) {
+h2:not(.type-page-title), h3:not(.type-editorial), .type-section-title {
   font-family: var(--font-sans);
   font-size: var(--type-section-size);
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0;
+  line-height: 1.27778;
+  letter-spacing: -.25px;
 }
-
 .type-brand {
   font-family: var(--font-display) !important;
   font-size: var(--type-display-size) !important;
@@ -394,97 +393,103 @@ h2:not(.type-page-title), h3:not(.type-editorial) {
   line-height: 1.1 !important;
   letter-spacing: 0 !important;
 }
-
-/* Serif italic is for the Rroba mark only; headings and figures are sans. */
-.type-editorial,
-.font-display:not(.type-brand) {
+.type-editorial, .font-display:not(.type-brand) {
   font-family: var(--font-sans) !important;
   font-style: normal !important;
-  font-weight: 600 !important;
-  line-height: 1.25 !important;
-  letter-spacing: 0 !important;
 }
-.type-editorial { font-size: var(--type-section-size) !important; }
-h2.font-display:not(.type-brand), h3.font-display:not(.type-brand) {
+.type-editorial, h2.font-display:not(.type-brand), h3.font-display:not(.type-brand) {
   font-size: var(--type-section-size) !important;
+  font-weight: 600 !important;
+  line-height: 1.27778 !important;
+  letter-spacing: -.25px !important;
 }
-
-.type-product {
+.type-product, .type-feed-title {
   font-family: var(--font-sans) !important;
   font-size: var(--type-product-size) !important;
   font-weight: 500 !important;
-  line-height: 1.4 !important;
+  line-height: 1.25926 !important;
   letter-spacing: 0 !important;
 }
-
 .type-profile-handle {
   font-family: var(--font-sans) !important;
-  font-size: 16px !important;
+  font-size: .875rem !important;
   font-weight: 600 !important;
-  line-height: 1.4 !important;
-  letter-spacing: 0 !important;
+  line-height: 1.28572 !important;
+  letter-spacing: -.15px !important;
 }
-
-/* Home feed cards: understated two-row product text under a large photo. */
-.type-feed-title {
-  font-family: var(--font-sans) !important;
-  font-size: 14.5px !important;
-  font-weight: 500 !important;
-  line-height: 1.35 !important;
-  letter-spacing: 0 !important;
-}
-
-.type-feed-meta {
-  font-family: var(--font-sans) !important;
-  font-size: 13.5px !important;
-  font-weight: 400 !important;
-  line-height: 1.35 !important;
-  letter-spacing: 0 !important;
-}
-
-.type-metadata {
+.type-feed-meta, .type-metadata {
   font-family: var(--font-sans) !important;
   font-size: var(--type-meta-size) !important;
   font-weight: 400 !important;
-  line-height: 1.4 !important;
+  line-height: 1.3077 !important;
   letter-spacing: 0 !important;
 }
-
 button, label, input, textarea, select, .settings-row {
   font-family: var(--font-sans);
   letter-spacing: 0;
 }
-
-button { font-size: var(--type-button-size); font-weight: 600; line-height: 1.4; }
-input, textarea, select { font-size: var(--type-ui-size) !important; line-height: 1.45; }
+button { font-size: var(--type-button-size); font-weight: 500; line-height: 1.28572; }
+button:where(:not([role="tab"]):not(.settings-row)) { font-size: var(--type-button-size) !important; font-weight: 500; }
+input, textarea, select { font-size: max(16px, 1rem) !important; line-height: 1.3125; font-weight: 400; }
 .bottom-nav span { font-family: var(--font-sans); }
+/* Leave branding and explicit unread emphasis intact; normal UI is never extra-bold. */
+.font-bold, .font-extrabold, .font-black { font-weight: 600; }
+button[style*="font-weight: 700"], button[style*="font-weight: 800"],
+button[style*="font-weight: 900"] { font-weight: 600 !important; }
+.settings-title { font-size: .9375rem; font-weight: 500; line-height: 1.4; }
+.settings-subtitle { font-size: .8125rem; font-weight: 400; line-height: 1.3077; }
 
-/* Compact legacy labels retain their placement, with a readable minimum. */
-:is(p, span, div, label, dt, dd, a, button):is(
-  [class*="text-[9px]"], [class*="text-[10px]"], [class*="text-[11px]"],
-  [class*="text-[12px]"], [class*="text-[12.5px]"],
-  [style*="font-size: 9px"], [style*="font-size: 10px"],
-  [style*="font-size: 11px"], [style*="font-size: 11.5px"],
-  [style*="font-size: 12px"]
-):not(.ti):not(.type-brand):not(.type-nav-label) {
-  font-size: var(--type-meta-size) !important;
-  line-height: 1.4 !important;
+/* Equal side tracks center the title on the screen, regardless of action count.
+   No safe-area offsets here: the existing frame/portal remains the sole owner. */
+.type-nav-header {
+  display: grid !important;
+  grid-template-columns: 88px minmax(0, 1fr) 88px;
+  align-items: center;
+  gap: 0 !important;
+  min-height: 48px;
+  padding: 0 16px !important;
+  flex-shrink: 0;
 }
-
-button:not(.settings-row):not([role="checkbox"]) { font-weight: 600; }
-button[class*="font-bold"] { font-weight: 600 !important; }
-button:is([class*="text-xs"], [class*="text-sm"], [class*="text-[14px]"], [class*="text-[18px]"]) {
-  font-size: var(--type-button-size) !important;
+.type-nav-header > :is(h1, h2, .type-nav-title) {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-
-button > span:is([class*="text-[12px]"], [class*="text-[13px]"]),
-button:is([class*="text-[12px]"], [class*="text-[13px]"]) {
-  font-size: var(--type-button-size) !important;
+.type-nav-header > :first-child:not(h1):not(h2):not(.type-nav-title) { grid-column: 1; grid-row: 1; justify-self: start; }
+.type-nav-header > :last-child:not(h1):not(h2):not(.type-nav-title) { grid-column: 3; grid-row: 1; justify-self: end; }
+.type-nav-header > :is(button, a) { min-width: 44px; min-height: 44px; }
+.type-discovery-title.type-discovery-title {
+  font-size: 2.25rem !important;
+  font-weight: 700 !important;
+  line-height: 1.16667 !important;
+  letter-spacing: -.8px !important;
 }
+.explore-header .type-discovery-title { margin: 12px 2px 11px; }
+.type-creation-title.type-creation-title {
+  font-size: 2rem !important;
+  font-weight: 650 !important;
+  line-height: 1.1875 !important;
+  letter-spacing: -.6px !important;
+  margin: 26px 0 30px;
+}
+.type-category-label { font-size: .78125rem !important; font-weight: 500 !important; line-height: 1.28 !important; }
+.type-secondary-section { font-size: 1rem !important; font-weight: 500 !important; line-height: 1.3125 !important; letter-spacing: -.15px; }
+.create-listing h2 { font-size: 1.1875rem; font-weight: 600; line-height: 1.26316; letter-spacing: -.25px; }
+.create-listing p { font-size: .875rem; font-weight: 400; line-height: 1.35715; }
+.create-listing [data-photo-guide] h2 { font-size: 1.0625rem; font-weight: 500; line-height: 1.29412; }
+.create-listing [data-photo-guide] figcaption { font-size: .78125rem; font-weight: 400; line-height: 1.28; }
+.create-listing button { font-size: .875rem; font-weight: 500; line-height: 1.28572; }
+.create-listing footer button { font-size: .9375rem !important; font-weight: 600; line-height: 1.2; }
+.create-listing header > span { font-size: .875rem; font-weight: 500; line-height: 1.28572; }
+.explore-brand-link { font-size: .8125rem !important; font-weight: 500; line-height: 1.3077; }
+.explore-brand-button { font-size: .875rem !important; font-weight: 500; line-height: 1.28572; }
 
-.settings-subtitle { font-weight: 400; }
-
-
-
-
-
+[style*="font-weight: 800"], [style*="font-weight: 900"] { font-weight: 600 !important; }
+[style*="font-weight: 700"]:not(.type-brand):not(.messages-participant) { font-weight: 600 !important; }

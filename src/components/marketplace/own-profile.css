@@ -86,7 +86,7 @@
   gap: 8px;
 }
 .own-profile .own-profile-name {
-  font-size: .9375rem !important;
+  font-size: .90625rem !important;
   font-weight: 500 !important;
   line-height: 1.1875rem !important;
   margin: 0;
@@ -139,16 +139,16 @@
 }
 .own-profile-product-text { padding: 0 8px 11px; text-align: center; }
 .own-profile .own-profile-product-title {
-  font-size: .8125rem !important;
+  font-size: .84375rem !important;
   font-weight: 500 !important;
   line-height: 1.0625rem !important;
   color: var(--primary-foreground);
   margin: 0;
 }
 .own-profile .own-profile-product-meta {
-  font-size: .71875rem !important;
+  font-size: .8125rem !important;
   font-weight: 400 !important;
-  line-height: .9375rem !important;
+  line-height: 1.0625rem !important;
   color: var(--primary-foreground);
   margin: 3px 0 0;
 }

@@ -142,6 +142,7 @@ export function FollowListPage({ userId, mode }: { userId: string; mode: Mode })
         <div style={{ display: "flex", flexDirection: "column", height: "100%", backgroundColor: CREAM }}>
           {/* Header */}
           <div
+            className="type-nav-header"
             style={{
               display: "flex",
               alignItems: "center",

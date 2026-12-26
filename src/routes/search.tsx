@@ -737,15 +737,15 @@ function SearchPage() {
   return (
     <MobileShell>
       <div style={{ backgroundColor: BG, minHeight: "100vh" }} className="pb-32">
-        <header className="px-[14px] pt-2">
-          <div className="-ml-3 flex min-h-[52px] items-center gap-0.5">
+        <header className="explore-header px-[14px]">
+          <div className={isCategoryView ? "type-nav-header -mx-[14px]" : "-ml-3 flex h-11 items-center gap-0.5"}>
             <button type="button" onClick={() => window.history.back()} aria-label={t("common.back")} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${FOCUS_RING}`}>
               <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" style={{ color: INK }} />
             </button>
-            <div className="min-w-0 flex-1">
+            {isCategoryView && <div className="type-nav-title min-w-0 flex-1">
               <h1 className="truncate text-[26px] font-semibold leading-tight" style={{ color: INK }}>{pageTitle}</h1>
               {isCategoryView && genderTab && (selectedMainKey === "mode" || selectedMainKey === "femije" || shortcut?.node === "mode" || shortcut?.node === "femije") && <p className="mt-0.5 text-[13px]" style={{ color: MUTED }}>{tCategory(genderTab, t)}</p>}
-            </div>
+            </div>}
             {isCategoryView && (
               <button
                 type="button"
@@ -760,6 +760,7 @@ function SearchPage() {
               </button>
             )}
           </div>
+          {!isCategoryView && <h1 className="type-discovery-title" style={{ color: INK }}>{pageTitle}</h1>}
           {showSearchField && (
             <div className="mt-1 flex h-[46px] items-center gap-2.5 rounded-full px-4" style={{ backgroundColor: "var(--brand-rose-soft)" }} onClick={() => inputRef.current?.focus()}>
               <SearchIcon aria-hidden="true" className="h-5 w-5 shrink-0" style={{ color: MUTED }} />
@@ -870,7 +871,7 @@ function BrandShortcuts({
     <section className="mt-6 px-[14px]">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[20px] font-semibold" style={{ color: INK }}>{t("search.brands_title")}</h2>
-        <button type="button" onClick={onSeeAll} className={`inline-flex min-h-11 items-center gap-1 text-[14px] font-medium ${FOCUS_RING}`} style={{ color: MUTED }}>
+        <button type="button" onClick={onSeeAll} className={`explore-brand-link inline-flex min-h-11 items-center gap-1 text-[14px] font-medium ${FOCUS_RING}`} style={{ color: MUTED }}>
           {t("search.brands_see_all")}
           <ChevronRight aria-hidden="true" className="h-4 w-4" />
         </button>
@@ -881,7 +882,7 @@ function BrandShortcuts({
             key={brand.key}
             type="button"
             onClick={() => onPick(brand.name)}
-            className={`min-h-11 shrink-0 rounded-[12px] border px-4 text-[15px] font-medium ${FOCUS_RING}`}
+            className={`explore-brand-button min-h-11 shrink-0 rounded-[12px] border px-4 text-[15px] font-medium ${FOCUS_RING}`}
             style={{ borderColor: DIVIDER, color: INK, backgroundColor: CARD }}
           >
             {brand.name}

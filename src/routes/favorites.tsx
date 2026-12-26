@@ -89,7 +89,7 @@ function Favorites() {
   return (
     <MobileShell>
       <header
-        className="sticky top-0 z-30 flex min-h-[52px] items-center justify-between px-5 py-2 backdrop-blur"
+        className="type-nav-header sticky top-0 z-30 flex min-h-[52px] items-center justify-between px-5 py-2 backdrop-blur"
         style={{
           backgroundColor: "color-mix(in srgb, var(--brand-surface) 92%, transparent)",
         }}

@@ -116,6 +116,7 @@ function UsersBrowsePage() {
       <MobileShell hideNav>
         <div style={{ display: "flex", flexDirection: "column", height: "100%", backgroundColor: CREAM }}>
           <div
+            className="type-nav-header"
             style={{
               display: "flex",
               alignItems: "center",

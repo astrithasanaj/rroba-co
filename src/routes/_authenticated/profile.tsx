@@ -697,6 +697,7 @@ function ProfilePage() {
         >
           {/* Header — matches Vlerësimet */}
           <div
+            className="type-nav-header"
             style={{
               display: "flex",
               alignItems: "center",
@@ -727,8 +728,8 @@ function ProfilePage() {
                 <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
               </button>
             </div>
-            <div style={{ textAlign: "center", flex: 1 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: INK }}>{t("profile.benefits")}</div>
+            <div className="type-nav-title" style={{ textAlign: "center", flex: 1 }}>
+              <div className="type-nav-title" style={{ color: INK }}>{t("profile.benefits")}</div>
               <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>{t("profile.benefits_subtitle")}</div>
             </div>
             <div style={{ width: 72 }} />
@@ -1433,7 +1434,7 @@ function SettingsSheet({
       >
         {/* Header */}
         <div
-          className={view === "support" ? "!bg-background !px-6 !pt-6 !pb-4" : undefined}
+          className="type-nav-header"
           style={{
             display: "flex",
             alignItems: "center",
@@ -1457,7 +1458,7 @@ function SettingsSheet({
             <ChevronLeft aria-hidden="true" size={24} color="var(--brand-ink)" strokeWidth={1.8} />
           </button>
           <SheetTitle
-            className="type-page-title"
+            className="type-nav-title"
             style={{
               fontSize: 17,
               fontWeight: 500,
@@ -1743,6 +1744,7 @@ function LegalPage({ title, paragraphs }: { title: string; paragraphs: string[] 
   return (
     <div className="px-5 pt-2 pb-6">
       <h2
+        className="sr-only"
         style={{
           fontSize: 19,
           fontWeight: 600,
@@ -1769,6 +1771,7 @@ function PrivacyView() {
   return (
     <div className="px-5 pt-2 pb-6">
       <h2
+        className="sr-only"
         style={{
           fontSize: 19,
           fontWeight: 600,
@@ -1811,6 +1814,7 @@ function TermsView() {
   return (
     <div className="px-5 pt-2 pb-6">
       <h2
+        className="sr-only"
         style={{
           fontSize: 19,
           fontWeight: 600,

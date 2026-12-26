@@ -130,12 +130,12 @@ export function MoreSheet({
       >
         {view === "more" ? (
           <div className="flex flex-col">
-            <div className="relative flex items-center justify-center px-4 pt-5 pb-4">
+            <div className="type-nav-header">
               <button
                 type="button"
                 onClick={close}
                 aria-label={t("common.back")}
-                className="absolute left-4 top-4 grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
+                className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
                 style={{
                   width: 36,
                   height: 36,
@@ -143,7 +143,7 @@ export function MoreSheet({
               >
                 <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
               </button>
-              <h2 className="text-base font-bold" style={{ color: INK }}>
+              <h2 className="type-nav-title" style={{ color: INK }}>
                 {t("product.more")}
               </h2>
             </div>
@@ -176,12 +176,12 @@ export function MoreSheet({
           </div>
         ) : (
           <div className="flex flex-col">
-            <div className="relative flex items-center justify-center px-4 pt-5 pb-4">
+            <div className="type-nav-header">
               <button
                 type="button"
                 onClick={() => setView("more")}
                 aria-label="Kthehu"
-                className="absolute left-4 top-4 grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
+                className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
                 style={{
                   width: 36,
                   height: 36,
@@ -189,7 +189,7 @@ export function MoreSheet({
               >
                 <ChevronLeft size={24} color="#111111" strokeWidth={1.8} />
               </button>
-              <h2 className="text-base font-bold" style={{ color: INK }}>
+              <h2 className="type-nav-title" style={{ color: INK }}>
                 {t("report.title")}
               </h2>
             </div>

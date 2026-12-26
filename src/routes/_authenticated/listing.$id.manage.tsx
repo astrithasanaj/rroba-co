@@ -260,7 +260,7 @@ function ManageListingPage() {
     <MobileShell>
       <div className="min-h-screen" style={{ backgroundColor: CREAM }}>
         {/* Header */}
-        <header className="sticky top-0 z-30 flex items-center px-4 pt-4 pb-3" style={{ backgroundColor: CREAM }}>
+        <header className="type-nav-header sticky top-0 z-30 flex items-center px-4 pt-4 pb-3" style={{ backgroundColor: CREAM }}>
           <button
             type="button"
             onClick={() => window.history.back()}
