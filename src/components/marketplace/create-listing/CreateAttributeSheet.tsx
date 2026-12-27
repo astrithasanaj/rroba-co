@@ -74,8 +74,6 @@ export function ColorSwatch({ name }: { name: string }) {
 export function CreateAttributeSheet({
   kind,
   onClose,
-  brand,
-  onBrand,
   size,
   onSize,
   sizeKind,
@@ -84,10 +82,8 @@ export function CreateAttributeSheet({
   cityId,
   onCity,
 }: {
-  kind: "brand" | "size" | "color" | "city";
+  kind: "size" | "color" | "city";
   onClose: () => void;
-  brand: string;
-  onBrand: (v: string) => void;
   size: string;
   onSize: (v: string) => void;
   sizeKind: SizeKind;
@@ -97,7 +93,7 @@ export function CreateAttributeSheet({
   onCity: (id: string, name: string) => void;
 }) {
   const { t } = useTranslation();
-  const [query, setQuery] = useState(kind === "brand" ? brand : "");
+  const [query, setQuery] = useState("");
   const [draftColors, setDraftColors] = useState(colors);
   const { cities, loading, error } = useCities();
   const [visibleHeight, setVisibleHeight] = useState<number>();
@@ -116,14 +112,13 @@ export function CreateAttributeSheet({
         className="flex min-h-0 flex-1 flex-col"
         style={visibleHeight ? { maxHeight: Math.max(180, visibleHeight - 100) } : undefined}
       >
-        {(kind === "brand" || kind === "city") && (
+        {kind === "city" && (
           <div className="mx-4 mb-4 flex h-12 shrink-0 items-center gap-2 rounded-full bg-muted px-3">
             <Search size={20} />
             <input
               autoFocus
               aria-label={t(`create.search_${kind}`)}
               placeholder={t(`create.search_${kind}`)}
-              maxLength={kind === "brand" ? 60 : undefined}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="min-w-0 flex-1 bg-transparent text-base outline-none"
@@ -140,36 +135,6 @@ export function CreateAttributeSheet({
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          {kind === "brand" && (
-            <>
-              <p className="mb-4 text-sm text-muted-foreground">{t("create.brand_help")}</p>
-              <button
-                onClick={() => {
-                  onBrand(query.trim());
-                  onClose();
-                }}
-                className="flex min-h-14 w-full items-center justify-between border-b border-border text-base"
-              >
-                <span>
-                  {query.trim()
-                    ? t("create.use_brand", { brand: query.trim() })
-                    : t("create.no_brand")}
-                </span>
-                <Check size={20} className="text-primary" />
-              </button>
-              {query.trim() && (
-                <button
-                  onClick={() => {
-                    onBrand("");
-                    onClose();
-                  }}
-                  className="min-h-14 text-base text-muted-foreground"
-                >
-                  {t("create.no_brand")}
-                </button>
-              )}
-            </>
-          )}
           {kind === "size" && (
             <div className="grid grid-cols-4 gap-2">
               {sizeOptions(sizeKind).map((value) => (

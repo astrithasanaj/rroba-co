@@ -576,6 +576,17 @@ search: {
     change_email_step3_desc: "We sent a confirmation link to <b>{email}</b>. Click the link to activate this email as your new address.",
     change_email_ok: "OK",
   },
+  brand_picker: {
+    title: "Brand",
+    search: "Search brands",
+    clear: "Clear search",
+    suggested: "Suggested brands",
+    all: "All brands",
+    none: "No brand",
+    add: "Add “{brand}”",
+    empty: "No brands found",
+    invalid: "This brand name can’t be used.",
+  },
   create: {
     months: "{range} months",
     years: "{range} years",

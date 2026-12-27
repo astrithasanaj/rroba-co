@@ -21,6 +21,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { SellBrandPicker } from "@/components/marketplace/SellBrandPicker";
+import { useTranslation } from "@/i18n";
 import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
 import { compressImage, PRODUCT_IMAGE_OPTIONS } from "@/utils/compressImage";
 
@@ -185,6 +187,8 @@ function EditListingPage() {
   const [delivery, setDelivery] = useState<string[]>([]);
 
   const [sizeSheet, setSizeSheet] = useState(false);
+  const [brandSheet, setBrandSheet] = useState(false);
+  const { t } = useTranslation();
   const [colorSheet, setColorSheet] = useState(false);
   const [catSheet, setCatSheet] = useState<null | "category" | "gender" | "subcategory">(null);
 
@@ -721,18 +725,19 @@ function EditListingPage() {
           </button>
 
           {/* Section 7: Brand */}
-          <Label htmlFor="edit-brand">Marka</Label>
-          <input
-            id="edit-brand"
-            value={brand}
-            onChange={(e) => setBrand(e.target.value)}
-            maxLength={60}
-            placeholder="p.sh. Zara"
-            autoComplete="off"
-            enterKeyHint="next"
-            className={`h-[52px] w-full rounded-2xl px-4 text-sm placeholder:text-[color:var(--brand-ink-muted)] ${FOCUS_CLASS}`}
+          <Label htmlFor="edit-brand-trigger">Marka</Label>
+          <button
+            id="edit-brand-trigger"
+            type="button"
+            onClick={() => setBrandSheet(true)}
+            className={`flex min-h-[52px] w-full items-center justify-between rounded-2xl px-4 py-3.5 text-left text-sm transition active:scale-[0.99] ${FOCUS_CLASS}`}
             style={{ background: CARD, color: INK, border: `1px solid ${DIVIDER}` }}
-          />
+          >
+            <span className="min-w-0 truncate" style={{ color: brand.trim() ? INK : MUTED }}>
+              {brand.trim() || t("brand_picker.none")}
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0" style={{ color: MUTED }} aria-hidden="true" />
+          </button>
 
           {/* Section 8: Price + city */}
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -951,6 +956,21 @@ function EditListingPage() {
                 </div>
               )}
             </div>
+          </SheetContent>
+        </Sheet>
+
+        <Sheet open={brandSheet} onOpenChange={setBrandSheet}>
+          <SheetContent side="bottom" hideClose className="border-0 p-0" aria-describedby={undefined}>
+            <SheetTitle className="sr-only">{t("brand_picker.title")}</SheetTitle>
+            <SellBrandPicker
+              value={brand}
+              category={catCategory}
+              onBack={() => setBrandSheet(false)}
+              onSelect={(value) => {
+                setBrand(value);
+                setBrandSheet(false);
+              }}
+            />
           </SheetContent>
         </Sheet>
 

@@ -545,3 +545,12 @@ button[style*="font-weight: 900"] { font-weight: 600 !important; }
   text-align: center;
   white-space: nowrap;
 }
+
+/* Selling brand picker: fixed text roles, independent of the host screen's own button/heading rules. */
+[data-brand-picker] h2 { font-size: 1rem !important; font-weight: 600 !important; line-height: 1.375 !important; letter-spacing: 0 !important; }
+[data-brand-picker] h3 { font-size: .8125rem !important; font-weight: 600 !important; line-height: 1.3 !important; }
+[data-brand-picker] .brand-row { font-size: .9375rem !important; font-weight: 400 !important; line-height: 1.35 !important; }
+[data-brand-picker] .brand-row.brand-add { font-weight: 500 !important; }
+[data-brand-picker] .brand-chip { font-size: .875rem !important; font-weight: 500 !important; line-height: 1.2 !important; }
+[data-brand-picker] p { font-size: .875rem; }
+[data-brand-picker] section > p { font-size: .75rem !important; font-weight: 600 !important; }

@@ -24,6 +24,7 @@ import {
   inputClass,
   type PendingImage,
 } from "@/components/marketplace/create-listing/CreateListingUI";
+import { SellBrandPicker } from "@/components/marketplace/SellBrandPicker";
 import { CreateCategoryPicker } from "@/components/marketplace/create-listing/CreateCategoryPicker";
 import {
   CreateAttributeSheet,
@@ -658,13 +659,24 @@ function SellPage() {
             />
           </div>
         )}
-        {screen.picker && screen.picker !== "category" && (
+        {screen.picker === "brand" && (
+          <div className="absolute inset-0 z-20 bg-background">
+            <SellBrandPicker
+              value={brand}
+              category={catCategory}
+              onBack={nav.closePicker}
+              onSelect={(value) => {
+                setBrand(value);
+                nav.closePicker();
+              }}
+            />
+          </div>
+        )}
+        {screen.picker && screen.picker !== "category" && screen.picker !== "brand" && (
           <CreateAttributeSheet
             key={screen.picker}
             kind={screen.picker}
             onClose={nav.closePicker}
-            brand={brand}
-            onBrand={setBrand}
             size={size}
             onSize={(value) => {
               setSize(value);

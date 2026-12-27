@@ -577,6 +577,17 @@ search: {
     change_email_step3_desc: "Dërguam një link konfirmimi te <b>{email}</b>. Kliko linkun për ta aktivizuar këtë email si adresën tënde të re.",
     change_email_ok: "Në rregull",
   },
+  brand_picker: {
+    title: "Marka",
+    search: "Kërko markën",
+    clear: "Pastro kërkimin",
+    suggested: "Markat e sugjeruara",
+    all: "Të gjitha markat",
+    none: "Pa markë",
+    add: "Shto “{brand}”",
+    empty: "Nuk u gjet asnjë markë",
+    invalid: "Ky emër marke nuk mund të përdoret.",
+  },
   create: {
     months: "{range} muj",
     years: "{range} vjeç",
