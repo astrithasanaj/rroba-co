@@ -1,5 +1,10 @@
 # Current work
 
+- [x] Audit and correct the shared selling catalogue, aliases, product-aware recommendations and account-private recent brands.
+- [x] Verify real create/edit selectors, isolated custom/unbranded persistence, shopping eligibility, mobile keyboard layout and regression checks.
+- [x] Deliver full brand counts, canonical list, mappings, verification report and selector screenshots without publishing.
+- [ ] Verify the brand selector with a physical iPhone keyboard in Despia/TestFlight; waits on native device access.
+
 - [x] Correct dedicated children’s navigation, scoped queries/filters and reference presentation without changing other categories.
 - [x] Verify mobile sizes, inventory exclusion, history/reset, regression tests and deliver screenshots/report.
 - [ ] Verify children’s browsing on physical TestFlight; waits on native device access.

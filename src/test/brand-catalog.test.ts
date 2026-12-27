@@ -22,30 +22,30 @@ const names = (q: string, cat?: string) => searchBrands(q, cat).map((b) => b.nam
 describe("selling brand catalog", () => {
   it("offers all 70 curated fashion brands without any listings", () => {
     const all = new Set(BRAND_CATALOG.map((b) => b.name));
-    expect(FASHION_70.filter((n) => !all.has(n))).toEqual([]);
-    expect(brandsInGroup("fashion")).toHaveLength(70);
+    expect(FASHION_70.filter((n) => !all.has(canonicalBrand(n) ?? n))).toEqual([]);
+    expect(brandsInGroup("fashion").length).toBeGreaterThanOrEqual(70);
   });
 
   it("lists every brand once, keeping distinct brands apart", () => {
     expect(new Set(BRAND_CATALOG.map((b) => b.key)).size).toBe(BRAND_CATALOG.length);
-    for (const n of ["Zara", "Zara Home", "Zara Kids", "BOSS", "Hugo Boss", "Armani Exchange", "Emporio Armani", "Philips", "Philips Avent"])
+    for (const n of ["Zara", "Zara Home", "Zara Kids", "BOSS", "Armani Exchange", "Emporio Armani", "Philips", "Philips Avent"])
       expect(canonicalBrand(n)).toBe(n);
     expect(BRAND_CATALOG.find((b) => b.name === "LEGO")?.groups).toEqual(["kids", "art"]);
   });
 
   it("suggests clothing brands in the requested order and category brands elsewhere", () => {
-    expect(suggestedBrands("Veshje")).toEqual(["Zara", "Nike", "Adidas", "H&M", "Mango", "LC Waikiki", "Bershka", "Pull&Bear", "New Yorker", "Koton"]);
+    expect(suggestedBrands("Veshje")).toEqual(["Zara", "H&M", "Mango", "LC Waikiki", "Nike", "adidas", "Bershka", "Pull&Bear", "New Yorker", "Koton", "Reserved", "Sinsay"]);
     expect(suggestedBrands(undefined)).toContain("Zara");
     expect(suggestedBrands("Elektronikë & zë")).toContain("Apple");
     expect(suggestedBrands("Interier & mobilie")).toContain("IKEA");
-    expect(suggestedBrands("Fëmijë & bebe")).toContain("Cybex");
+    expect(suggestedBrands("Fëmijë & bebe", "Karrocë")).toContain("Cybex");
     expect(suggestedBrands("Outdoor & sport")).toContain("Helly Hansen");
     expect(suggestedBrands("Hobi")).toContain("LEGO");
   });
 
   it("finds brands while typing: exact, then prefix, then partial", () => {
     expect(names("Nik")[0]).toBe("Nike");
-    expect(names("adi")[0]).toBe("Adidas");
+    expect(names("adi")[0]).toBe("adidas");
     expect(names("new").slice(0, 2)).toEqual(["New Balance", "New Yorker"]);
     expect(names("tom")[0]).toBe("Tommy Hilfiger");
     expect(names("cal")).toContain("Calvin Klein");
@@ -75,7 +75,7 @@ describe("selling brand catalog", () => {
   it("never creates a duplicate of a curated brand", () => {
     for (const typed of ["nike", "NIKE", "Nike", "  Nike "]) expect(resolveBrandInput(typed)).toEqual({ kind: "catalog", name: "Nike" });
     expect(resolveBrandInput("zara")).toEqual({ kind: "catalog", name: "Zara" });
-    expect(resolveBrandInput("ADIDAS")).toEqual({ kind: "catalog", name: "Adidas" });
+    expect(resolveBrandInput("ADIDAS")).toEqual({ kind: "catalog", name: "adidas" });
     expect(resolveBrandInput("hm")).toEqual({ kind: "catalog", name: "H&M" });
     expect(resolveBrandInput("levis")).toEqual({ kind: "catalog", name: "Levi's" });
   });
@@ -83,7 +83,7 @@ describe("selling brand catalog", () => {
   it("accepts custom brands exactly as written", () => {
     expect(resolveBrandInput("  Arta   Fashion ")).toEqual({ kind: "custom", name: "Arta Fashion" });
     expect(resolveBrandInput("Nike Vintage Studio")).toEqual({ kind: "custom", name: "Nike Vintage Studio" });
-    for (const n of ["atelier ÇIKA", "Dyqani i Lules", "O'Neill", "A.P.C.", "7 For All Mankind", "COS", "ëmbël & co"])
+    for (const n of ["atelier ÇIKA", "Dyqani i Lules", "O'Neill", "A.P.C.", "7 For All Mankind", "ëmbël & co"])
       expect(resolveBrandInput(n)).toEqual({ kind: "custom", name: n });
   });
 

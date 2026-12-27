@@ -965,6 +965,8 @@ function EditListingPage() {
             <SellBrandPicker
               value={brand}
               category={catCategory}
+              subcategory={catSub}
+              gender={catGender}
               onBack={() => setBrandSheet(false)}
               onSelect={(value) => {
                 setBrand(value);

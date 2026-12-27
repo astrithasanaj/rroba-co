@@ -431,7 +431,7 @@ function SellPage() {
                 </div>
                 <SelectionRow
                   label={t("create.brand")}
-                  value={brand}
+                  value={brand || t("brand_picker.none")}
                   onClick={() => openPicker("brand")}
                 />
                 {!sizeHidden && (
@@ -664,6 +664,8 @@ function SellPage() {
             <SellBrandPicker
               value={brand}
               category={catCategory}
+              subcategory={catSub}
+              gender={catGender}
               onBack={nav.closePicker}
               onSelect={(value) => {
                 setBrand(value);

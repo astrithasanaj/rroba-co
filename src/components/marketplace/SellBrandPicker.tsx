@@ -1,13 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { supabase } from "@/integrations/supabase/client";
 import { Check, ChevronLeft, Plus, Search, X } from "lucide-react";
 import { useTranslation } from "@/i18n";
 import {
-  BRAND_CATALOG,
   BRAND_MAX_LENGTH,
   canonicalBrand,
   cleanBrandName,
   isSameBrand,
   resolveBrandInput,
+  relevantBrands,
+  recentRelevantBrands,
   searchBrands,
   suggestedBrands,
   type CatalogBrand,
@@ -28,28 +32,73 @@ function letterOf(brand: CatalogBrand): string {
 export function SellBrandPicker({
   value,
   category,
+  subcategory,
+  gender,
   onSelect,
   onBack,
 }: {
   value: string;
   category?: string | null;
+  subcategory?: string | null;
+  gender?: string | null;
   onSelect: (brand: string) => void;
   onBack: () => void;
 }) {
   const { t } = useTranslation();
+  const { user } = useCurrentUser();
+  const frame = useRef<HTMLDivElement>(null);
+  const [visibleHeight, setVisibleHeight] = useState<number>();
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const update = () => {
+      const element = frame.current;
+      if (!element) return;
+      const top = element.getBoundingClientRect().top;
+      setVisibleHeight(Math.max(0, Math.min(element.parentElement?.clientHeight ?? window.innerHeight, (viewport?.height ?? window.innerHeight) - Math.max(0, top))));
+    };
+    update();
+    viewport?.addEventListener("resize", update);
+    window.addEventListener("resize", update);
+    return () => {
+      viewport?.removeEventListener("resize", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
   const [query, setQuery] = useState("");
   const typed = cleanBrandName(query);
   const choice = useMemo(() => resolveBrandInput(typed), [typed]);
-  const matches = useMemo(() => searchBrands(typed, category), [typed, category]);
-  const suggestions = useMemo(() => suggestedBrands(category), [category]);
+  const matches = useMemo(() => searchBrands(typed, category, subcategory, gender), [typed, category, subcategory, gender]);
+  const suggestions = useMemo(() => suggestedBrands(category, subcategory, gender), [category, subcategory, gender]);
+  const recent = useQuery({
+    queryKey: ["selling-recent-brands", user?.id, category, subcategory, gender],
+    enabled: !!user,
+    gcTime: 0,
+    staleTime: 0,
+    queryFn: async () => {
+      if (!user) return [];
+      const rows: { brand: string; category: string; subcategory: string | null; gender: string }[] = [];
+      for (let offset = 0; ; ) {
+        let request = supabase.from("listings").select("brand,category,subcategory,gender").eq("user_id", user.id).neq("brand", "").order("updated_at", { ascending: false }).order("id").range(offset, offset + 99);
+        if (category) request = request.eq("category", category);
+        const { data, error } = await request;
+        if (error) throw error;
+        if (!data?.length) break;
+        rows.push(...data);
+        const names = recentRelevantBrands(rows, { category, subcategory, gender });
+        if (names.length === 5) return names;
+        offset += data.length;
+      }
+      return recentRelevantBrands(rows, { category, subcategory, gender });
+    },
+  });
   const sections = useMemo(() => {
     const map = new Map<string, CatalogBrand[]>();
-    for (const brand of BRAND_CATALOG) {
+    for (const brand of relevantBrands({ category, subcategory, gender })) {
       const letter = letterOf(brand);
       map.set(letter, [...(map.get(letter) ?? []), brand]);
     }
-    return [...map.entries()];
-  }, []);
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [category, subcategory, gender]);
   const current = cleanBrandName(value);
   const currentIsCustom = current !== "" && !canonicalBrand(current);
   const selected = (name: string) => isSameBrand(name, current);
@@ -69,21 +118,21 @@ export function SellBrandPicker({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background text-foreground" data-brand-picker>
-      <div className="grid shrink-0 grid-cols-[44px_minmax(0,1fr)_44px] items-center px-2 py-2">
+    <div ref={frame} className="flex h-full min-h-0 flex-col bg-background text-foreground" style={{ maxHeight: visibleHeight }} data-brand-picker>
+      <div className="type-nav-header shrink-0">
         <button
           type="button"
           onClick={onBack}
           aria-label={t("common.back")}
-          className="grid size-11 place-items-center rounded-full transition-transform duration-150 active:scale-90"
+          className="grid size-11 place-items-center rounded-full border border-border/40 bg-background/70 backdrop-blur-xl transition-transform duration-150 active:scale-90"
         >
           <ChevronLeft size={24} strokeWidth={1.8} />
         </button>
-        <h2 className="m-0 text-center text-base font-semibold leading-snug">{t("brand_picker.title")}</h2>
+        <h2 className="type-nav-title">{t("brand_picker.title")}</h2>
         <span />
       </div>
 
-      <div className="mx-4 mb-2 flex h-12 shrink-0 items-center gap-2 rounded-[24px] bg-muted pl-3.5 pr-1">
+      <div className="mx-4 mb-2 mt-2.5 flex h-11 shrink-0 items-center gap-2 rounded-[24px] bg-muted pl-3.5 pr-1">
         <Search size={19} className="shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
           type="text"
@@ -123,6 +172,12 @@ export function SellBrandPicker({
                 <span className="min-w-0 truncate">{current}</span>
                 {check}
               </button>
+            )}
+            {!!recent.data?.length && (
+              <section aria-label={t("brand_picker.recent")}>
+                <h3 className="m-0 px-4 pb-2 pt-5 text-[13px] font-semibold text-muted-foreground">{t("brand_picker.recent")}</h3>
+                {recent.data.map((name) => <button key={name} type="button" aria-pressed={selected(name)} onClick={() => onSelect(name)} className={ROW}><span className="min-w-0 truncate">{name}</span>{selected(name) && check}</button>)}
+              </section>
             )}
             <h3 className="m-0 px-4 pb-2 pt-5 text-[13px] font-semibold text-muted-foreground">{t("brand_picker.suggested")}</h3>
             <div className="flex flex-wrap gap-2 px-4 pb-2">

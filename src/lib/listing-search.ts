@@ -1,4 +1,5 @@
 import { applyListingAvailability } from "@/lib/listing-availability";
+import { canonicalBrand, brandSearchTerms, brandMatchKey, BRAND_CATALOG } from "@/lib/brand-catalog";
 // Shared listing search + brand logic for /search and /category/$slug/$gender.
 // Pure helpers are unit-tested in src/test/listing-search.test.ts.
 
@@ -17,7 +18,7 @@ export function cleanBrand(raw: string | null | undefined): string {
 
 /** Case-insensitive identity of a brand: "ZARA", " Zara " and "zara" share one key. */
 export function brandKey(raw: string | null | undefined): string {
-  return cleanBrand(raw).toLowerCase();
+  return fold(canonicalBrand(raw) ?? cleanBrand(raw));
 }
 
 /** Lowercased, with Albanian diacritics folded (ë→e, ç→c) for typing without them. */
@@ -100,7 +101,7 @@ export function buildBrandIndex(rows: BrandRow[]): BrandEntry[] {
         bestCount = n;
       }
     }
-    slot.entry.name = best;
+    slot.entry.name = canonicalBrand(best) ?? best;
     slot.entry.variants = [...slot.variants];
     out.push(slot.entry);
   }
@@ -151,9 +152,10 @@ export function suggestBrands(
     if (selectedKeys.has(brand.key)) continue;
     const key = fold(brand.key);
     const brandWords = key.split(" ");
+    const aliasMatch = brandSearchTerms(brand.name).some(term => brandMatchKey(term) === brandMatchKey(full));
     let score = -1;
     let rest = "";
-    if (key === full) score = 3;
+    if (key === full || aliasMatch) score = 3;
     else if (full.length >= 2 && key.startsWith(full)) score = 2;
     else {
       const kept = words.filter((w) => {
@@ -174,22 +176,29 @@ export function suggestBrands(
 }
 
 /**
- * One light request (three short columns, no images) feeds the shortcuts,
- * the picker and the suggestions. Capped by the Data API at 1,000 rows.
+ * Paged light reads (three short columns, no images) feed the shortcuts,
+ * picker and suggestions without losing brands beyond the first API page.
  */
 export const brandIndexQueryOptions = queryOptions({
   queryKey: ["brand-index"] as const,
   staleTime: 5 * 60_000,
   refetchOnMount: "always",
   queryFn: async (): Promise<BrandEntry[]> => {
-    const { data, error } = await applyListingAvailability(supabase
-      .from("marketplace_listings")
-      .select("brand,gender,category"))
-      .neq("brand", "")
-      .order("created_at", { ascending: false })
-      .limit(1000);
-    if (error) throw error;
-    return buildBrandIndex((data ?? []) as BrandRow[]);
+    const rows: BrandRow[] = [];
+    for (let offset = 0; ; ) {
+      const { data, error } = await applyListingAvailability(supabase
+        .from("marketplace_listings")
+        .select("brand,gender,category"))
+        .neq("brand", "")
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(offset, offset + 499);
+      if (error) throw error;
+      if (!data?.length) break;
+      rows.push(...data);
+      offset += data.length;
+    }
+    return buildBrandIndex(rows);
   },
 });
 
@@ -267,6 +276,11 @@ export function tokenClauses(token: SearchToken): string[] {
   for (const col of ["title", "description", "brand", "category", "subcategory"]) {
     clauses.push(`${col}.ilike.${contains}`);
   }
+  // Canonical spellings and whole alias words work without rewriting stored data.
+  // Whole-word matching avoids treating ordinary partial product words as brands.
+  const canonical = canonicalBrand(token.text);
+  const aliasNames = BRAND_CATALOG.filter(b => b.name === canonical || brandSearchTerms(b.name).some(term => term.split(/\s+/).some(word => brandMatchKey(word) === brandMatchKey(token.text)))).map(b => b.name);
+  for (const name of new Set(aliasNames)) clauses.push(`brand.ilike.${quote(exactPattern(name))}`);
   const folded = fold(token.text);
   if (folded !== token.text.toLowerCase()) {
     const foldedContains = quote(`%${folded}%`);

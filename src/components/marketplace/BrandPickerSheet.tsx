@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useTranslation } from "@/i18n";
 import { brandKey, fold, toggleBrand, type BrandEntry } from "@/lib/listing-search";
 import { useSheetBack } from "@/components/marketplace/useSheetBack";
+import { brandMatchKey, brandSearchTerms } from "@/lib/brand-catalog";
 
 const INK = "var(--brand-ink)";
 const MUTED = "var(--brand-ink-secondary)";
@@ -80,7 +81,7 @@ export function BrandPickerSheet({
     const all = [...brands.map((b) => ({ key: b.key, name: b.name })), ...extra];
     const needle = fold(text.trim());
     return all
-      .filter((b) => !needle || fold(b.key).includes(needle))
+      .filter((b) => !needle || fold(b.key).includes(needle) || brandSearchTerms(b.name).some(term => brandMatchKey(term).includes(brandMatchKey(needle))))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   }, [brands, draft, text]);
 
