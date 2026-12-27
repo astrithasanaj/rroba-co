@@ -1,3 +1,4 @@
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { usePageBack } from "@/hooks/usePageBack";
 import { getRouteApi } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -125,7 +126,7 @@ export function KidsCategoryPage() {
     <ActiveFilterChips chips={chips} onClearAll={clear} className="mt-3 px-[14px]" />
     <h2 className="kids-category-arrivals">{t("search.new_arrivals")}</h2>
     {results.isError || brandQuery.isError ? <div role="alert" className="kids-category-empty">{t("search.kids_load_error")}<button type="button" className="block mx-auto mt-3 text-primary" onClick={() => { void results.refetch(); void brandQuery.refetch(); }}>{t("search.kids_retry")}</button></div>
-      : results.isPending ? <div className="kids-category-grid" role="status"><span className="sr-only">{t("search.searching_sr")}</span>{[0,1,2,3].map(index => <div key={index} className="aspect-[4/5] rounded-2xl bg-muted animate-pulse" />)}</div>
+      : results.isPending ? <DelayedLoading key={JSON.stringify(input)}><div className="kids-category-grid" role="status"><span className="sr-only">{t("search.searching_sr")}</span>{[0,1,2,3].map(index => <div key={index} className="aspect-[4/5] rounded-2xl bg-muted animate-pulse" />)}</div></DelayedLoading>
       : results.data.length === 0 ? <div role="status" className="kids-category-empty">{t("search.empty_tab")}</div>
       : <section aria-label={t("search.new_arrivals")} className="kids-category-grid">{results.data.map((listing, index) => <ListingCard key={listing.id} listing={listing} eager={index < 4} />)}</section>}
     <BrandPickerSheet open={brandOpen} onOpenChange={setBrandOpen} brands={brands} value={values.brands} onApply={next => update({ brands: next })} countKey={fullInput} countResults={next => countListings({ ...fullInput, brands: next })} />

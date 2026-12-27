@@ -1,3 +1,4 @@
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { usePageBack } from "@/hooks/usePageBack";
 import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -197,7 +198,7 @@ function ProductDetail() {
   if (loading && !listing) {
     return (
       <MobileShell>
-        <div className="product-detail-page" aria-hidden="true" data-testid="product-loading">
+        <DelayedLoading><div className="product-detail-page" aria-hidden="true" data-testid="product-loading">
           <div className="product-gallery-placeholder animate-pulse bg-muted" />
           <div className="px-4 pt-4">
             <div className="flex justify-between gap-4"><div className="h-7 w-2/3 rounded bg-muted" /><div className="h-7 w-16 rounded bg-muted" /></div>
@@ -207,7 +208,7 @@ function ProductDetail() {
             <div className="mt-3 h-4 w-full rounded bg-muted" />
             <div className="mt-6 flex items-center gap-3"><div className="h-12 w-12 rounded-full bg-muted" /><div className="h-5 w-28 rounded bg-muted" /></div>
           </div>
-        </div>
+        </div></DelayedLoading>
       </MobileShell>
     );
   }

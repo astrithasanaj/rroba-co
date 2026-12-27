@@ -1,3 +1,4 @@
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { usePageBack } from "@/hooks/usePageBack";
 import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import "@/components/marketplace/own-profile.css";
@@ -252,7 +253,6 @@ function ProfilePage() {
     queryKey: ["profile-stats", user.id] as const,
     queryFn: () => fetchProfileStats(user.id),
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
     initialData: () => {
       const s = getProfileStats(user.id);
       if (s && s.followers != null && s.following != null && s.articles != null) {
@@ -276,7 +276,6 @@ function ProfilePage() {
     queryKey: ["profile-listings", user.id] as const,
     queryFn: () => fetchMyListings(user.id),
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
   });
   const myListings: ListingView[] = listingsQuery.data ?? [];
 
@@ -284,7 +283,6 @@ function ProfilePage() {
     queryKey: ["profile-offers", user.id] as const,
     queryFn: () => fetchOffers(user.id),
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
   });
   const offersReceived = offersQuery.data?.received ?? [];
   const offersSent = offersQuery.data?.sent ?? [];
@@ -300,14 +298,12 @@ function ProfilePage() {
     queryFn: () => fetchListingsByIds(Array.from(likes)),
     enabled: collectionsLoaded,
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
   });
   const savedQuery = useQuery({
     queryKey: ["profile-saved-listings", user.id, savesKey] as const,
     queryFn: () => fetchListingsByIds(Array.from(saves)),
     enabled: collectionsLoaded,
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
   });
   const likedListings = likedQuery.data ?? [];
   const savedListings = savedQuery.data ?? [];
@@ -1026,7 +1022,7 @@ function ProfileTabGrid({
       className="pt-0"
     >
       {loading && listings.length === 0 ? (
-        <ProfileGridSkeleton />
+        <DelayedLoading><ProfileGridSkeleton /></DelayedLoading>
       ) : listings.length === 0 ? (
         <TabEmptyState tab={tab} />
       ) : (

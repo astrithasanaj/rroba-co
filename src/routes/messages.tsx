@@ -1,3 +1,4 @@
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, Link, useHydrated, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -82,7 +83,7 @@ function MessagesPage() {
   if (!me) {
     return (
       <MobileShell>
-        <div
+        <DelayedLoading><div
           className="grid h-[60dvh] place-items-center"
           style={{ backgroundColor: SURFACE }}
           role="status"
@@ -90,7 +91,7 @@ function MessagesPage() {
         >
           <Loader2 className="h-6 w-6 animate-spin" style={{ color: INK_SECONDARY }} aria-hidden="true" />
           <span className="sr-only">{t("common.loading")}</span>
-        </div>
+        </div></DelayedLoading>
       </MobileShell>
     );
   }
@@ -207,7 +208,6 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
     queryFn: () => fetchThreads(me),
     staleTime: 30_000,
     // Keep showing previous data while background refetching.
-    placeholderData: (prev) => prev,
   });
 
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -393,7 +393,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
           }}
         >
           {showInitialSkeleton ? (
-            <>
+            <DelayedLoading>
               <span className="sr-only" role="status" aria-live="polite">{tr("messages.loading_threads_sr")}</span>
               <ul aria-hidden="true">
                 {Array.from({ length: 6 }).map((_, i) => (
@@ -410,7 +410,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                   </li>
                 ))}
               </ul>
-            </>
+            </DelayedLoading>
           ) : loadError ? (
             <div
               role="alert"

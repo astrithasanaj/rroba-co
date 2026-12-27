@@ -1,3 +1,4 @@
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -160,7 +161,7 @@ function NotificationsPage() {
       </header>
 
       {loading ? (
-        <>
+        <DelayedLoading>
           <span className="sr-only" role="status" aria-live="polite">{t("notifications.loading_sr")}</span>
           <ul aria-hidden="true">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -177,7 +178,7 @@ function NotificationsPage() {
               </li>
             ))}
           </ul>
-        </>
+        </DelayedLoading>
       ) : error ? (
         <div
           role="alert"

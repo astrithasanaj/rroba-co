@@ -1,3 +1,5 @@
+import { useDelayedPending } from "@/hooks/useDelayedPending";
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { usePageBack } from "@/hooks/usePageBack";
 import { KidsCategoryPage } from "@/components/marketplace/KidsCategoryPage";
 import { isKidsBrowse } from "@/lib/kids-browsing";
@@ -313,6 +315,7 @@ function SearchPage() {
   const [me, setMe] = useState<string | null>(null);
   const [profileResults, setProfileResults] = useState<ProfileRow[]>([]);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileResultQ, setProfileResultQ] = useState<string | null>(null);
   const [profileCounts, setProfileCounts] = useState<Record<string, number>>({});
   const [followingSet, setFollowingSet] = useState<Set<string>>(new Set());
 
@@ -495,8 +498,6 @@ function SearchPage() {
     enabled: resultsEnabled,
     refetchOnMount: "always",
     staleTime: 30_000,
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1].genderTab === genderTab ? previous : undefined,
     queryFn: async () => {
       let query = applyListingAvailability(supabase.from("marketplace_listings").select("*"));
       query = applyListingFilters(query, { ...filterInput, brandIndex });
@@ -595,7 +596,7 @@ function SearchPage() {
         if ((cb > 0 ? 1 : 0) !== (ca > 0 ? 1 : 0)) return (cb > 0 ? 1 : 0) - (ca > 0 ? 1 : 0);
         return cb - ca;
       });
-      if (active) setProfileResults(ranked.slice(0, 20));
+      if (active) { setProfileResults(ranked.slice(0, 20)); setProfileResultQ(q); }
       if (active) setProfileLoading(false);
     };
     const timer = setTimeout(run, 250);
@@ -832,14 +833,14 @@ function SearchPage() {
             <section className="mt-6 px-[14px]">
               <h2 className="text-[20px] font-semibold" style={{ color: INK }}>{t("search.new_arrivals")}</h2>
             </section>
-            <ResultsSection loading={loading} refreshing={refreshing} results={results} total={totalResults} canClear={false} onClear={clearAllFilters} />
+            <ResultsSection key={JSON.stringify([filterInput, brandVariants, section, sort])} loading={loading} refreshing={refreshing} results={results} total={totalResults} canClear={false} onClear={clearAllFilters} />
           </>
         ) : hasQuery ? (
           <>
             {quickFilters}
             {activeChips}
             <div className="px-[14px]"><TabBar tab={tab} setTab={setTab} /></div>
-            <TabbedResults tab={tab} loading={loading} refreshing={refreshing} canClear={canClear} onClear={clearAllFilters} profileLoading={profileLoading} results={results} total={totalResults} profiles={profileResults} profileCounts={profileCounts} followingSet={followingSet} me={me} onToggleFollow={toggleFollow} brands={brandMatches} matchedCategories={matchedCategories} onPickBrand={pickSuggestedBrand} onPickCategory={pickCategoryCard} />
+            <TabbedResults key={JSON.stringify([filterInput, brandVariants, section, sort])} tab={tab} loading={loading} refreshing={refreshing} canClear={canClear} onClear={clearAllFilters} profileLoading={profileLoading || profileResultQ !== q} results={results} total={totalResults} profiles={profileResultQ === q ? profileResults : []} profileCounts={profileResultQ === q ? profileCounts : {}} followingSet={followingSet} me={me} onToggleFollow={toggleFollow} brands={brandMatches} matchedCategories={matchedCategories} onPickBrand={pickSuggestedBrand} onPickCategory={pickCategoryCard} />
           </>
         ) : (
           <>
@@ -847,7 +848,7 @@ function SearchPage() {
             {isCategoryView && subcategoryOptions.length > 0 && <SubcategoryTabs options={subcategoryOptions} active={activeSubcategory} onSelect={selectSubcategory} />}
             {quickFilters}
             {activeChips}
-            <ResultsSection loading={loading} refreshing={refreshing} results={results} total={totalResults} canClear={canClear} onClear={clearAllFilters} showCount={isCategoryView || canClear} />
+            <ResultsSection key={JSON.stringify([filterInput, brandVariants, section, sort])} loading={loading} refreshing={refreshing} results={results} total={totalResults} canClear={canClear} onClear={clearAllFilters} showCount={isCategoryView || canClear} />
           </>
         )}
       </div>
@@ -1226,17 +1227,18 @@ function TabbedResults({
   onPickCategory: (key: string) => void;
 }) {
   const { t } = useTranslation();
+  const delayedProfileLoading = useDelayedPending(profileLoading);
   if (tab === "profile") {
     return (
       <section className="mt-6 px-4">
         <p className="mb-3 text-xs" style={{ color: MUTED }}>
-          {profileLoading ? t("search.searching") : t("search.profiles_count").replace("{n}", String(profiles.length))}
+          {profileLoading ? delayedProfileLoading ? t("search.searching") : "" : t("search.profiles_count").replace("{n}", String(profiles.length))}
         </p>
         {profileLoading ? (
-          <div role="status" aria-live="polite" className="grid place-items-center py-10">
+          <DelayedLoading><div role="status" aria-live="polite" className="grid place-items-center py-10">
             <Loader2 aria-hidden="true" className="h-6 w-6 animate-spin" style={{ color: MUTED }} />
             <span className="sr-only">{t("search.loading_sr")}</span>
-          </div>
+          </div></DelayedLoading>
         ) : profiles.length === 0 ? (
           <div
             role="status"
@@ -1497,14 +1499,16 @@ function ResultsSection({
   const { t } = useTranslation();
   const busy = loading || refreshing;
   const waiting = loading || (results.length === 0 && refreshing);
+  const delayedWaiting = useDelayedPending(waiting);
   const count = total ?? results.length;
   return (
     <section className={`${showCount ? "mt-5" : "mt-4"} px-2.5`} aria-busy={busy}>
       {showCount && (
         <div className="mb-3 flex items-center justify-between px-1.5" aria-live="polite">
           <p className="text-[14px] font-medium" style={{ color: INK }}>
-            {busy || total === undefined
-              ? t("search.searching")
+            {waiting
+              ? delayedWaiting ? t("search.searching") : ""
+              : total === undefined ? ""
               : count === 1
                 ? t("search.results_one", { n: 1 })
                 : t("search.results_count", { n: count })}
@@ -1513,12 +1517,12 @@ function ResultsSection({
         </div>
       )}
       {waiting ? (
-        <div role="status" className="grid grid-cols-2 gap-x-1.5 gap-y-3.5">
+        <DelayedLoading><div role="status" className="grid grid-cols-2 gap-x-1.5 gap-y-3.5">
           <span className="sr-only">{t("search.searching_sr")}</span>
           {[0, 1, 2, 3].map((i) => (
             <ResultCardPlaceholder key={i} />
           ))}
-        </div>
+        </div></DelayedLoading>
       ) : results.length === 0 ? (
         <div role="status" className="flex flex-col items-center px-4 py-10 text-center">
           <p className="text-[17px] font-semibold" style={{ color: INK }}>
@@ -1542,8 +1546,7 @@ function ResultsSection({
         </div>
       ) : (
         <div
-          className="grid grid-cols-2 gap-x-1.5 gap-y-3.5 transition-opacity duration-150"
-          style={{ opacity: refreshing ? 0.6 : 1 }}
+          className="grid grid-cols-2 gap-x-1.5 gap-y-3.5"
         >
           {results.map((r, i) => (
             <ListingCard key={r.id} listing={r} eager={i < 4} />

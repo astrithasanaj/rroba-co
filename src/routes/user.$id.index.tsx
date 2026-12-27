@@ -1,3 +1,4 @@
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import { usePageBack } from "@/hooks/usePageBack";
 import { useTranslation } from "@/i18n";
@@ -38,11 +39,10 @@ import {
 } from "@/lib/profile-queries";
 
 export const Route = createFileRoute("/user/$id/")({
-  component: () => (
-    <SwipeBackWrapper>
-      <UserProfile />
-    </SwipeBackWrapper>
-  ),
+  component: () => {
+    const { id } = useParams({ from: "/user/$id/" });
+    return <SwipeBackWrapper><UserProfile key={id} /></SwipeBackWrapper>;
+  },
 });
 
 
@@ -155,7 +155,6 @@ function UserProfile() {
     queryKey: publicProfileKey(id),
     queryFn: () => fetchPublicProfile(id),
     staleTime: 60_000,
-    placeholderData: (prev) => prev,
   });
   const profile = profileQuery.data ?? null;
 
@@ -164,7 +163,6 @@ function UserProfile() {
     queryFn: () => fetchUserPublicListings(id),
     refetchOnMount: "always",
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
   });
   const listings: ListingWithLikes[] = listingsQuery.data?.listings ?? [];
   const hasSale = listingsQuery.data?.hasSale ?? false;
@@ -175,7 +173,6 @@ function UserProfile() {
     queryFn: () => fetchUserStats(id),
     refetchOnMount: "always",
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
     initialData: () => {
       const s = getProfileStats(id);
       if (s && s.followers != null && s.following != null && s.articles != null) {
@@ -311,7 +308,7 @@ function UserProfile() {
   if (loading) {
     return (
       <MobileShell>
-        <div
+        <DelayedLoading><div
           role="status"
           aria-live="polite"
           aria-busy="true"
@@ -393,7 +390,7 @@ function UserProfile() {
           </section>
 
           <span className="sr-only">Duke ngarkuar profilin…</span>
-        </div>
+        </div></DelayedLoading>
       </MobileShell>
     );
   }
@@ -665,7 +662,7 @@ function UserProfile() {
 
         {/* Grid */}
         {listingsLoading && sorted.length === 0 ? (
-          <div
+          <DelayedLoading><div
             className="grid grid-cols-2"
             style={{ gap: 1.5, backgroundColor: "var(--brand-cream)" }}
             role="status"
@@ -679,7 +676,7 @@ function UserProfile() {
               />
             ))}
             <span className="sr-only">Duke ngarkuar…</span>
-          </div>
+          </div></DelayedLoading>
         ) : sorted.length === 0 ? (
           <div className="p-10 text-center text-sm" style={{ color: MUTED }}>
             Asnjë artikull për tu shfaqur.

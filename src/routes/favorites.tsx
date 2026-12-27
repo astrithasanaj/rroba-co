@@ -1,3 +1,4 @@
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
@@ -109,8 +110,8 @@ function Favorites() {
         </span>
       </header>
 
-      {state === "loading" ? (
-        <div
+      {state === "loading" && itemsQuery.data === undefined ? (
+        <DelayedLoading><div
           role="status"
           aria-live="polite"
           className="grid grid-cols-2 gap-3 px-5 py-3"
@@ -127,7 +128,7 @@ function Favorites() {
               }}
             />
           ))}
-        </div>
+        </div></DelayedLoading>
       ) : state === "error" ? (
         <div role="alert" className="px-5 py-10">
           <EmptyState

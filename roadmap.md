@@ -1,5 +1,10 @@
 # Current work
 
+- [ ] Apply delayed visual loading and exact-identity content preservation; verify regressions.
+- [ ] Correct cached image readiness without changing photo sources; verify return navigation.
+- [ ] Correct swipe cancellation, timing and Reduce Motion; verify existing history.
+- [ ] Confirm native Despia transition ownership before larger changes; waits on native configuration/device confirmation.
+
 - [x] Inspect existing sports assignments; no customer listing needs reassignment.
 - [x] Rename sports equipment, replace its photo and isolate equipment from preserved clothing paths.
 - [x] Verify six browsing/selector groups, five viewport sizes, real query responses and all 285 tests; deliver screenshots/report without publishing.

@@ -1,3 +1,4 @@
+import { DelayedLoading } from "@/components/marketplace/DelayedLoading";
 import { applyListingAvailability } from "@/lib/listing-availability";
 import { applyKnownListingUnavailability } from "@/hooks/useListingAvailability";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -300,7 +301,6 @@ function HomePage() {
     queryKey: ["home-prefs", uidKey] as const,
     queryFn: () => fetchPrefs(uid),
     staleTime: 60_000,
-    placeholderData: (prev) => prev,
     enabled: authQuery.isSuccess && !uid,
   });
   const prefs = prefsQuery.data;
@@ -318,7 +318,6 @@ function HomePage() {
     queryKey: ["home-new-week", uidKey] as const,
     queryFn: () => fetchNewThisWeek(prefs!.genderFilter),
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
     enabled: !!prefs && !uid,
   });
 
@@ -335,7 +334,6 @@ function HomePage() {
       return fetchTrending(prefs!, pr.regularRows);
     },
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
     enabled: !!prefs && !uid,
   });
 
@@ -401,7 +399,6 @@ function HomePage() {
     queryKey: ["home-following", uidKey] as const,
     queryFn: () => fetchFollowing(uid),
     staleTime: 30_000,
-    placeholderData: (prev) => prev,
     enabled: authQuery.isSuccess,
   });
 
@@ -727,7 +724,7 @@ function ForYou({ loading, items }: { loading: boolean; items: ListingView[] }) 
           style={{ marginTop: 12, padding: "0 10px", columnGap: 6, rowGap: 14 }}
         >
           {loading
-            ? Array.from({ length: 6 }).map((_, i) => <FeedCardSkeleton key={i} />)
+            ? <DelayedLoading>{Array.from({ length: 6 }).map((_, i) => <FeedCardSkeleton key={i} />)}</DelayedLoading>
             : items.map((l, i) => (
                 <ListingCard key={l.id} listing={l} eager={i < 4} variant="feed" />
               ))}
@@ -753,7 +750,7 @@ function FollowingFeed({
   if (loading) {
     return (
       <section className="mt-6 px-[18px]">
-        <ProductGridSkeleton count={6} />
+        <DelayedLoading><ProductGridSkeleton count={6} /></DelayedLoading>
       </section>
     );
   }
