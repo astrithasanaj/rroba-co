@@ -10,10 +10,8 @@ interface SwipeBackWrapperProps {
 
 /**
  * Wraps a page with iOS-style swipe-back gesture support.
- * The child page slides right with the finger; a fading dark overlay
- * reveals the previous page underneath.
- *
- * Do NOT use on root tab pages (/, /search, /profile, /messages).
+ * Web swipe slides the current page over a fading backdrop, not a rendered
+ * previous page. The reversible Despia-iOS test leaves the gesture to native.
  */
 export function SwipeBackWrapper({
   children,
@@ -21,13 +19,12 @@ export function SwipeBackWrapper({
   className,
   onBack,
 }: SwipeBackWrapperProps) {
-  const { pageRef, overlayRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel } =
+  const { nativeSwipe, pageRef, overlayRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel } =
     useSwipeBack(enabled, onBack);
 
   return (
     <>
-      {/* Dark overlay that sits above the (revealed) previous page. */}
-      <div
+      {!nativeSwipe && <div
         ref={overlayRef}
         className="rroba-swipe-overlay"
         aria-hidden
@@ -39,20 +36,22 @@ export function SwipeBackWrapper({
           pointerEvents: "none",
           zIndex: 0,
         }}
-      />
+      />}
       <div
         ref={pageRef}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchCancel}
+        onTouchStart={nativeSwipe ? undefined : onTouchStart}
+        onTouchMove={nativeSwipe ? undefined : onTouchMove}
+        onTouchEnd={nativeSwipe ? undefined : onTouchEnd}
+        onTouchCancel={nativeSwipe ? undefined : onTouchCancel}
         className={`rroba-swipe-page ${className ?? ""}`}
         style={{
           position: "relative",
           minHeight: "calc(100dvh - var(--rroba-frame-inset, 0px))",
           background: "var(--brand-surface)",
+          // Preserve the existing containing block for fixed children/safe-area geometry.
+          // Native mode never writes a transform or starts a transition.
           willChange: "transform",
-          touchAction: "pan-y",
+          touchAction: nativeSwipe ? "auto" : "pan-y",
           zIndex: 1,
         }}
       >

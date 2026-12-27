@@ -1,7 +1,8 @@
 import { swipeCompletes, swipeSettleDuration } from "@/lib/swipe-lifecycle";
 import { usePageBack } from "@/hooks/usePageBack";
 import { hasPageOrigin } from "@/lib/page-navigation";
-import { useRef, useEffect } from "react";
+import { usesNativeSwipe } from "@/lib/native-swipe-policy";
+import { useRef, useEffect, useState } from "react";
 
 const EDGE_THRESHOLD = 20;
 const EASING = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
@@ -11,6 +12,9 @@ const EASING = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
  * Attach the returned refs/handlers to a full-viewport wrapper.
  */
 export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
+  const [nativeSwipe, setNativeSwipe] = useState(false);
+  useEffect(() => { setNativeSwipe(usesNativeSwipe(navigator.userAgent)); }, []);
+  const webSwipeEnabled = enabled && !nativeSwipe;
   const goBack = usePageBack();
   const navigating = useRef(false);
   const reducedMotion = useRef(false);
@@ -36,13 +40,13 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
 
   useEffect(() => {
     const element = pageRef.current;
-    if (!enabled || !element) return;
+    if (!webSwipeEnabled || !element) return;
     const preventNativeScroll = (event: globalThis.TouchEvent) => {
       if (active.current && event.cancelable) event.preventDefault();
     };
     element.addEventListener("touchmove", preventNativeScroll, { passive: false });
     return () => element.removeEventListener("touchmove", preventNativeScroll);
-  }, [enabled]);
+  }, [webSwipeEnabled]);
 
   const reset = () => {
     touchStartX.current = null;
@@ -51,7 +55,7 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
   };
 
   const onTouchStart = (e: React.TouchEvent) => {
-    if (!enabled || navigating.current) return;
+    if (!webSwipeEnabled || usesNativeSwipe(navigator.userAgent) || navigating.current) return;
     canGoBack.current = hasPageOrigin(window.history.state ?? {});
     if (!canGoBack.current && !onBackRef.current) return;
     const touch = e.touches[0];
@@ -145,5 +149,5 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
     if (overlayRef.current) { overlayRef.current.style.transition = "none"; overlayRef.current.style.opacity = "0.4"; }
   };
 
-  return { pageRef, overlayRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel };
+  return { nativeSwipe, pageRef, overlayRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel };
 }

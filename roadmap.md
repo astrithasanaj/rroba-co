@@ -1,5 +1,10 @@
 # Current work
 
+- [x] Inspect supplied Studio V3 native-swipe setting and isolate a reversible Despia-iOS-only web-swipe test.
+- [x] Verify six simulated runtime/platform environments, three Home categories, Explore/category back, profile/product returns, conversation back and creation draft confirmation; 298 unit tests pass.
+- [ ] Keep full-editor history-back protection outside the swipe-only test; existing arrow confirmation is not a route-history guard and wider rollout needs a targeted correction decision.
+- [ ] Verify installed build 11081928 settings, physical native gestures, single menu and create/edit protection; waits on device/native build evidence.
+
 - [x] Apply delayed visual loading and exact-identity content preservation; verify slow/fast responses, filters and profile changes.
 - [x] Correct cached image readiness without changing photo sources; verify Home/detail returns and 4:5 contain.
 - [x] Correct swipe cancellation, timing and Reduce Motion; verify existing history, long-list scroll and all 294 unit tests.

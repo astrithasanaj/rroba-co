@@ -25,3 +25,4 @@
 - Keep dedicated children’s browsing isolated in KidsCategoryPage with kids-browsing helpers; enforce its immutable taxonomy scope through applyListingFilters before counts/limits, so general Explore and adult categories stay unchanged.
 
 - Keep local URL actions as `replace` with scroll preserved, and genuine screens as pushes in the existing TanStack history. Use `usePageBack` for page arrows/swipes and router history for transient sheets/creation steps; keep only per-entry origin metadata in `page-navigation.ts`, never a second stack, so one Back returns to one logical screen.
+- Keep the reversible Despia-iOS swipe test in `native-swipe-policy.ts`, requiring runtime and platform markers; gate web handlers and backdrop together without changing history or back buttons, so one gesture has one owner.
