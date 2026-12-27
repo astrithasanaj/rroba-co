@@ -1,0 +1,39 @@
+body.profile-share-open .bottom-nav { display: none !important; }
+.profile-share-overlay { top: 0 !important; background: var(--share-shell) !important; }
+.profile-share-modal { z-index: 100001 !important; display: flex; flex-direction: column; gap: 0; padding: 0 0 max(14px, env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 24px 24px 0 0; background: var(--share-shell); color: var(--share-shell-ink); box-shadow: none; overflow: hidden; }
+.profile-share-modal button { cursor: pointer; touch-action: manipulation; }
+.profile-share-modal button:disabled { cursor: default; opacity: .4; }
+.profile-share-modal button:focus-visible { outline: 2px solid var(--share-shell-ink); outline-offset: 3px; }
+.profile-share-header { position: relative; flex-shrink: 0; display: grid; grid-template-columns: 80px 1fr 80px; align-items: center; min-height: 72px; padding: 18px 16px 8px; touch-action: none; }
+.profile-share-header h2 { font-size: 16px; font-weight: 600; line-height: 20px; text-align: center; color: inherit; }
+.profile-share-handle { position: absolute; top: 9px; left: calc(50% - 23px); height: 4px; width: 46px; border-radius: 3px; background: var(--share-handle); }
+.profile-share-close { justify-self: end; min-width: 64px; min-height: 44px; border-radius: 24px; background: var(--share-action); color: inherit; border: 1px solid var(--share-action-border); font-size: 14px; padding: 0 12px; }
+.profile-share-stage { flex: 1; min-height: 170px; width: 100%; max-width: 540px; margin-inline: auto; container-type: size; }
+.profile-share-carousel { --card-width: min(70cqw, calc(100cqh * 9 / 16), 390px); height: 100%; display: flex; gap: 24px; align-items: center; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding-inline: calc((100cqw - var(--card-width)) / 2); scroll-padding-inline: calc((100cqw - var(--card-width)) / 2); overscroll-behavior-x: contain; }
+.profile-share-slide { width: var(--card-width); flex: 0 0 var(--card-width); scroll-snap-align: center; }
+.profile-share-card { position: relative; width: 100%; aspect-ratio: 9/16; border-radius: 16px; overflow: hidden; background: var(--share-card-cream); }
+.profile-share-card > img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.profile-share-preparing { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 20px; color: var(--share-card-ink); font-size: 13px; text-align: center; }
+.profile-share-link-guide { position: absolute; bottom: 5%; left: 50%; transform: translateX(-50%); max-width: 90%; white-space: nowrap; border: 1px dashed var(--share-card-ink); border-radius: 5px; padding: 5px 8px; font-size: 10px; color: var(--share-card-ink); background: var(--share-card-cream); }
+.profile-share-controls { flex-shrink: 0; padding-top: 9px; display: grid; justify-items: center; }
+.profile-share-colors { display: flex; justify-content: center; gap: 3px; }
+.profile-share-colors button { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; }
+.profile-share-colors button > span { width: 31px; height: 31px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--share-handle); }
+.profile-share-colors i { width: 11px; height: 11px; border-radius: 50%; background: currentColor; }
+.profile-share-colors button[aria-pressed="true"] > span { outline: 3px solid var(--share-selection); outline-offset: 2px; }
+.profile-share-dots { display: flex; height: 36px; }
+.profile-share-dots button { width: 36px; height: 36px; display: grid; place-items: center; background: none; border: none; }
+.profile-share-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--share-shell-ink); opacity: .25; transition: opacity 180ms; }
+.profile-share-dots [aria-pressed="true"] span { opacity: 1; }
+.profile-share-guide-toggle { min-height: 28px; display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--share-muted); }
+.profile-share-guide-toggle input { accent-color: var(--brand-rose); }
+.profile-share-footer { width: 100%; max-width: 540px; margin-inline: auto; padding: 8px 16px 0; flex-shrink: 0; }
+.profile-share-footer h3 { color: inherit; font-size: 15px; font-weight: 500; margin: 0 0 10px; }
+.profile-share-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.profile-share-action { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; border: none; background: none; color: inherit; padding: 0; font-size: 12px; line-height: 16px; text-align: center; }
+.profile-share-action > span:last-child { min-height: 32px; max-width: 100%; overflow-wrap: anywhere; }
+.profile-share-action-icon { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 14px; color: var(--share-shell-ink); background: var(--share-action); }
+.profile-share-action-icon--instagram { background: var(--share-instagram); }
+.profile-share-action-icon--snapchat { background: var(--share-snapchat); color: var(--share-snapchat-ink); }
+@media (max-height: 650px) { .profile-share-header { min-height: 62px; } .profile-share-controls { padding-top: 4px; } .profile-share-dots { height: 28px; } .profile-share-footer { padding-top: 4px; } .profile-share-footer h3 { margin-bottom: 6px; } }
+@media (prefers-reduced-motion: reduce) { .profile-share-modal { animation: none !important; transition: none !important; } .profile-share-carousel { scroll-behavior: auto; } }

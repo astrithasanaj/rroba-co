@@ -62,6 +62,19 @@
   /* Rroba merkevare-palett — kildepunkt for hardkodede farger i appen.
      Disse matcher de faktiske hex-verdiene som brukes gjennom frontend,
      slik at fremtidig migrering til token-klasser gir identisk output. */
+  /* Profile sharing is an isolated dark editing surface, not the app palette. */
+  --share-shell: #090909;
+  --share-shell-ink: #ffffff;
+  --share-action: #242424;
+  --share-action-border: #343434;
+  --share-handle: #535353;
+  --share-selection: #bababa;
+  --share-muted: #b8b8b8;
+  --share-card-cream: #f7f1e9;
+  --share-card-ink: #542c43;
+  --share-instagram: linear-gradient(135deg, #833ab4, #e1306c 60%, #fcb045);
+  --share-snapchat: #fffc00;
+  --share-snapchat-ink: #111111;
   --brand-ink: #111111;           /* primærtekst — nøytral near-black */
   --brand-ink-muted: #6b6b6b;     /* muted metadata */
   --brand-ink-secondary: #6b6b6b; /* sekundærtekst */

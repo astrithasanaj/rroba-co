@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Inspect and implement reusable reference-led profile sharing, local PNG exports and documented native fallbacks.
+- [x] Verify viewed-profile identity, eligibility, templates/colors, downloads, links, modal navigation, safe areas and checks.
+- [ ] Verify native sharing/Photos/universal links on physical TestFlight; waits on runtime/device and native configuration.
+
 - [x] Investigate physical-chat viewport/event failure; verify native documentation and reproduce identifiable code defects.
 - [x] Correct chat-local viewport ownership and single authoritative send activation; add private opt-in development diagnostics.
 - [x] Verify isolated two-account Chromium/WebKit regressions, simulated viewport/event sequences, tests/typecheck/build, clean up fixtures, and deliver an honest iPhone report.

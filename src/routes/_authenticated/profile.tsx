@@ -57,6 +57,7 @@ import { LegalText } from "@/components/legal/LegalText";
 import { CityPicker } from "@/components/marketplace/CityPicker";
 import { useUserCollections } from "@/lib/user-collections";
 import { useUnreadNotifications } from "@/hooks/useUnreadNotifications";
+import { ShareProfileSheet } from "@/components/marketplace/ShareProfileSheet";
 import { IosShareIcon } from "@/components/marketplace/IosShareIcon";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { getProfileStats, setProfileStats } from "@/lib/profile-stats-cache";
@@ -208,6 +209,7 @@ function ProfilePage() {
   const [benefitsOpen, setBenefitsOpen] = useState(false);
   const [offersOpen, setOffersOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const location = useLocation();
   useEffect(() => {
     if ((location.state as { openSettings?: boolean } | undefined)?.openSettings) {
@@ -386,19 +388,7 @@ function ProfilePage() {
     else toast.success(status === "accepted" ? t("profile.offer_accepted") : t("profile.offer_declined"));
   };
 
-  const handleShare = async () => {
-    const url = `${window.location.origin}/user/${user.id}`;
-    const shareData = { url, title: displayName, text: t("profile.share_text") };
-    try {
-      if (navigator.share) await navigator.share(shareData);
-      else {
-        await navigator.clipboard.writeText(url);
-        toast.success(t("profile.link_copied"));
-      }
-    } catch {
-      // Bruker avbrøt native share-dialog – ignorer.
-    }
-  };
+  const handleShare = () => setShareOpen(true);
 
   // Ikke vis noe brukernavn eller avatar før profilen (matchende user.id) er lastet.
   // Tidligere fallback brukte user.email-prefix, som lekket rå e-post (f.eks. private-relay-id)
@@ -682,6 +672,8 @@ function ProfilePage() {
         />
       </div>
 
+
+      <ShareProfileSheet open={shareOpen} onOpenChange={setShareOpen} profileId={user.id} />
 
       {/* Benefits sheet — full-page slide-in from right */}
       <Sheet open={benefitsOpen} onOpenChange={setBenefitsOpen}>

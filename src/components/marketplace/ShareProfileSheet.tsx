@@ -1,356 +1,209 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { ChevronLeft, Download, Link2, Share2, Loader2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getListingClock } from "@/lib/listing-clock.functions";
+import { useSheetBack } from "./useSheetBack";
+import { Download, Link2, Share2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useTranslation } from "@/i18n";
+import { supabase } from "@/integrations/supabase/client";
+import { applyListingAvailability } from "@/lib/listing-availability";
+import { hydrateListings, type ListingRow } from "@/lib/listings";
+import { fetchPublicProfile } from "@/lib/profile-queries";
+import { SHARE_COLORS, availableShareTemplates, profileHandle, publicProfileLink, shareableListings, type ShareTemplate } from "@/lib/profile-sharing";
+import { downloadShareCard, loadShareImage, renderProfileShareCard } from "@/lib/profile-share-renderer";
+import { ProfileShareSocialIcon } from "./ProfileShareSocialIcon";
+import "./profile-sharing.css";
 
-type Variant = {
-  key: string;
-  bg: string;
-  ink: string;
-  accent: string;
-  accentInk: string;
-};
-
-const VARIANTS: Variant[] = [
-  { key: "cream", bg: "#ffffff", ink: "#111111", accent: "#5a2e4a", accentInk: "#ffffff" },
-  { key: "ink", bg: "#111111", ink: "#ffffff", accent: "#ffffff", accentInk: "#111111" },
-  { key: "rose", bg: "#5a2e4a", ink: "#ffffff", accent: "#ffffff", accentInk: "#5a2e4a" },
-  { key: "coral", bg: "#f3f3f5", ink: "#111111", accent: "#5a2e4a", accentInk: "#ffffff" },
-];
-
-const W = 1080;
-const H = 1920;
-
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-export function ShareProfileSheet({
-  open,
-  onOpenChange,
-  profileUrl,
-  displayName,
-  username,
-  avatarUrl,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  profileUrl: string;
-  displayName: string;
-  username: string;
-  avatarUrl: string;
+export function ShareProfileSheet({ open, onOpenChange, profileId }: {
+  open: boolean; onOpenChange: (open: boolean) => void; profileId: string;
 }) {
-  const [variant, setVariant] = useState(0);
-  const [busy, setBusy] = useState<null | "share" | "save">(null);
-  const avatarRef = useRef<HTMLImageElement | null>(null);
-  const v = VARIANTS[variant]!;
-
+  const { close, handleOpenChange } = useSheetBack(open, onOpenChange);
+  return <Sheet open={open} onOpenChange={handleOpenChange}>
+    <SheetContent side="bottom" hideClose className="profile-share-modal" overlayClassName="profile-share-overlay" aria-describedby="profile-share-description">
+      {open && <ProfileShareExperience key={profileId} profileId={profileId} close={() => close()} />}
+    </SheetContent>
+  </Sheet>;
+}
+function ProfileShareExperience({ profileId, close }: { profileId: string; close: () => void }) {
+  const { t, language } = useTranslation();
+  const { user } = useCurrentUser();
+  const viewer = user?.id ?? "anonymous";
+  const readClock = useServerFn(getListingClock);
+  const [tick, setTick] = useState(0);
+  const [color, setColor] = useState(0);
+  const [template, setTemplate] = useState<ShareTemplate>("classic");
+  const [guide, setGuide] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const carousel = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{ x: number; y: number } | null>(null);
+  const native = useRef<((command: string) => unknown) | null>(null);
+  const [prepared, setPrepared] = useState<{ key: string; cards: Partial<Record<ShareTemplate, { file: File; url: string }>> } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [loadedImages, setLoadedImages] = useState<{ key: string; images: Map<string, HTMLImageElement>; products: string[] } | null>(null);
+  const profileQuery = useQuery({ queryKey: ["share-public-profile", profileId, viewer], queryFn: () => fetchPublicProfile(profileId), staleTime: 0, gcTime: 0 });
+  const listingsQuery = useQuery({ queryKey: ["share-public-inventory", profileId, viewer], queryFn: async () => {
+    const clock = await readClock();
+    const receivedAt = performance.now();
+    const { data, error } = await applyListingAvailability(supabase.from("marketplace_listings").select("*").eq("user_id", profileId))
+      .order("created_at", { ascending: false }).order("id").limit(6);
+    if (error) throw error;
+    return { rows: await hydrateListings((data ?? []) as ListingRow[], { thumbnail: false }), now: clock.now, receivedAt };
+  }, staleTime: 0, gcTime: 0, refetchInterval: 30_000 });
+  const profile = profileQuery.data;
+  const handle = profileHandle(profile?.username ?? null, profileId);
+  const inventoryData = listingsQuery.data;
+  const inventory = inventoryData ? shareableListings(inventoryData.rows, profileId, inventoryData.now + performance.now() - inventoryData.receivedAt) : [];
   useEffect(() => {
-    if (!open) return;
+    if (!inventoryData) return;
+    const now = inventoryData.now + performance.now() - inventoryData.receivedAt;
+    const deadlines = inventoryData.rows.map(row => Date.parse(row.expires_at ?? "")).filter(at => at > now);
+    if (!deadlines.length) return;
+    const timer = window.setTimeout(() => setTick(value => value + 1), Math.max(1, Math.min(...deadlines) - now + 5));
+    return () => window.clearTimeout(timer);
+  }, [inventoryData, tick]);
+  const imageKey = JSON.stringify([profileId, viewer, profile?.avatar_url, inventory.map(row => [row.id, row.coverUrl])]);
+  const loaded = loadedImages?.key === imageKey ? loadedImages : null;
+  const templates = availableShareTemplates(loaded?.products.length ?? 0);
+  const active = templates.includes(template) ? template : "classic";
+  const renderKey = JSON.stringify([imageKey, color, language, profile?.name, handle, loaded?.products]);
+  const cards = prepared?.key === renderKey ? prepared.cards : null;
+  const selected = cards?.[active];
+  useEffect(() => {
+    document.body.classList.add("profile-share-open");
+    if (navigator.userAgent.toLowerCase().includes("despia")) {
+      let alive = true;
+      void import("despia-native").then(module => { if (alive) native.current = module.default; });
+      return () => { alive = false; document.body.classList.remove("profile-share-open"); };
+    }
+    return () => document.body.classList.remove("profile-share-open");
+  }, []);
+  useEffect(() => {
+    if (!profile || listingsQuery.isPending) return;
     let alive = true;
-    void loadImage(avatarUrl).then((img) => {
-      if (alive) avatarRef.current = img;
+    const sources = [...new Set([profile.avatar_url, ...inventory.map(row => row.coverUrl)].filter((url): url is string => !!url))];
+    void Promise.all(sources.map(async url => {
+      try { return [url, await loadShareImage(url)] as const; } catch { return null; }
+    })).then(results => {
+      if (!alive) return;
+      const images = new Map(results.filter((result): result is NonNullable<typeof result> => result !== null));
+      setLoadedImages({ key: imageKey, images, products: inventory.map(row => row.coverUrl).filter(url => images.has(url)) });
     });
-    return () => {
-      alive = false;
-    };
-  }, [open, avatarUrl]);
-
-  const renderCard = useCallback(async (): Promise<Blob | null> => {
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-
-    ctx.fillStyle = v.bg;
-    ctx.fillRect(0, 0, W, H);
-
-    // Soft radial glow for depth
-    const glow = ctx.createRadialGradient(W / 2, H * 0.4, 60, W / 2, H * 0.4, W * 0.8);
-    glow.addColorStop(0, "rgba(255,255,255,0.16)");
-    glow.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-
-    // Avatar
-    const cx = W / 2;
-    const cy = H * 0.38;
-    const r = 210;
-    const img = avatarRef.current ?? (await loadImage(avatarUrl));
-    avatarRef.current = img;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.closePath();
-    ctx.clip();
-    if (img) {
-      const ratio = Math.max((r * 2) / img.width, (r * 2) / img.height);
-      const dw = img.width * ratio;
-      const dh = img.height * ratio;
-      ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
-    } else {
-      ctx.fillStyle = v.accent;
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-      ctx.fillStyle = v.accentInk;
-      ctx.font = "700 170px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(displayName.slice(0, 1).toUpperCase(), cx, cy + 8);
-    }
-    ctx.restore();
-
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r + 3, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Username pill
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "600 52px system-ui, sans-serif";
-    const label = username || displayName;
-    const pw = ctx.measureText(label).width + 90;
-    const py = cy + r + 130;
-    ctx.fillStyle = v.accent;
-    roundRect(ctx, cx - pw / 2, py - 46, pw, 92, 46);
-    ctx.fill();
-    ctx.fillStyle = v.accentInk;
-    ctx.fillText(label, cx, py + 3);
-
-    // Display name
-    ctx.fillStyle = v.ink;
-    ctx.font = "700 74px system-ui, sans-serif";
-    ctx.fillText(displayName, cx, py + 160);
-
-    // Branding
-    ctx.font = "700 68px system-ui, sans-serif";
-    ctx.globalAlpha = 0.9;
-    ctx.fillText("rroba", cx, H * 0.78);
-    ctx.globalAlpha = 1;
-
-    // Link CTA
-    ctx.font = "500 42px system-ui, sans-serif";
-    ctx.globalAlpha = 0.7;
-    const link = profileUrl.replace(/^https?:\/\//, "");
-    ctx.fillText(link, cx, H - 190);
-    ctx.globalAlpha = 1;
-
-    return await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob((b) => resolve(b), "image/png", 0.95),
-    );
-  }, [v, avatarUrl, displayName, username, profileUrl]);
-
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(profileUrl);
-      toast.success("Lidhja u kopjua");
-    } catch {
-      toast.error("Nuk mund të kopjohej lidhja");
-    }
+    return () => { alive = false; };
+  // Content identity controls this work; no repeated downloads for the same URLs.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imageKey, !!profile, listingsQuery.isPending]);
+  useEffect(() => {
+    if (!loaded || !profile) return;
+    let alive = true;
+    const urls: string[] = [];
+    setFailed(false);
+    const available = availableShareTemplates(loaded.products.length);
+    void Promise.all(available.map(async kind => {
+      const blob = await renderProfileShareCard({ handle, name: profile.name, avatar: profile.avatar_url, images: loaded.products,
+        wardrobeHeading: t("profile_sharing.wardrobe"), collageHeading: t("profile_sharing.collage") }, kind, color, loaded.images);
+      if (!alive) return null;
+      const url = URL.createObjectURL(blob); urls.push(url);
+      return [kind, { file: new File([blob], `rroba-${profileId}-${kind}.png`, { type: "image/png" }), url }] as const;
+    })).then(results => {
+      if (alive) setPrepared({ key: renderKey, cards: Object.fromEntries(results.filter(result => result !== null)) });
+    }).catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; urls.forEach(url => URL.revokeObjectURL(url)); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renderKey, !!loaded]);
+  useLayoutEffect(() => {
+    // A newly opened modal always starts on Classic, even when the browser restores scrollers.
+    const node = carousel.current;
+    if (node) node.scrollLeft = 0;
+  }, []);
+  useEffect(() => {
+    const node = carousel.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries.find(item => item.isIntersecting && item.intersectionRatio >= .7);
+      const kind = entry?.target.getAttribute("data-template") as ShareTemplate | null;
+      if (kind) setTemplate(kind);
+    }, { root: node, threshold: .7 });
+    node.querySelectorAll("[data-template]").forEach(card => observer.observe(card));
+    // Adding wardrobe templates must not move the selected profile card.
+    const index = templates.indexOf(active);
+    const slide = node.querySelector<HTMLElement>(`[data-template="${active}"]`);
+    if (slide && index >= 0) node.scrollLeft = slide.offsetLeft - (node.clientWidth - slide.clientWidth) / 2;
+    return () => observer.disconnect();
+  }, [templates.join(",")]);
+  const choose = (kind: ShareTemplate) => {
+    setTemplate(kind);
+    carousel.current?.querySelector(`[data-template="${kind}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   };
-
-  const shareSystem = async () => {
-    setBusy("share");
+  const copy = async () => {
+    if (lock.current) return;
+    lock.current = true;
+    try { await navigator.clipboard.writeText(publicProfileLink(profileId)); toast.success(t("profile_sharing.copied")); }
+    catch { toast.error(t("profile_sharing.copy_error")); }
+    finally { lock.current = false; }
+  };
+  const deliver = async (kind: "save" | "share" | "instagram" | "snapchat") => {
+    if (!selected || lock.current) return;
+    lock.current = true; setBusy(true);
     try {
-      const blob = await renderCard();
-      const file = blob ? new File([blob], "rroba-profile.png", { type: "image/png" }) : null;
-      const nav = navigator as Navigator & {
-        canShare?: (d: ShareData) => boolean;
-      };
-      if (file && nav.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: profileUrl, title: displayName });
-      } else if (navigator.share) {
-        await navigator.share({ url: profileUrl, title: displayName });
+      const file = selected.file;
+      const url = publicProfileLink(profileId);
+      if (kind === "instagram" || kind === "snapchat") toast.info(t("profile_sharing.social_fallback"));
+      if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+        await navigator.share({ files: [file], title: "Rroba", ...(kind === "save" ? {} : { text: url }) });
+      } else if (kind === "share" && native.current) {
+        native.current(`shareapp://message?=${encodeURIComponent("Rroba")}&url=${encodeURIComponent(url)}`);
+        toast.info(t("profile_sharing.link_only"));
       } else {
-        await copyLink();
+        downloadShareCard(file);
+        toast.info(t("profile_sharing.download_started"));
       }
-    } catch {
-      /* cancelled */
-    } finally {
-      setBusy(null);
-    }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) toast.error(t("profile_sharing.share_error"));
+    } finally { lock.current = false; setBusy(false); }
   };
-
-  const saveImage = async () => {
-    setBusy("save");
-    try {
-      const blob = await renderCard();
-      if (!blob) {
-        toast.error("Nuk mund të krijohej imazhi");
-        return;
-      }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "rroba-profile.png";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast.success("Imazhi u ruajt");
-    } catch {
-      toast.error("Nuk mund të krijohej imazhi");
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        hideClose
-        className="flex flex-col border-0 p-0"
-        style={{ backgroundColor: "var(--brand-surface)" }}
-      >
-        <div className="type-picker-header px-4 pt-5 pb-2">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            aria-label="Kthehu"
-            className="grid place-items-center rounded-full transition-transform duration-150 active:scale-[0.97]"
-            style={{
-              width: 44,
-              height: 44,
-            }}
-          >
-            <ChevronLeft size={24} color="var(--brand-ink)" strokeWidth={1.8} />
-          </button>
-          <h2 className="type-nav-title" style={{ color: "var(--brand-ink)" }}>
-            Ndaj profilin
-          </h2>
-          <span aria-hidden="true" />
-        </div>
-
-        {/* Story-format preview */}
-        <div className="flex flex-1 items-center justify-center overflow-hidden px-6 py-3">
-          <div
-            className="flex w-full max-w-[240px] flex-col items-center justify-center rounded-[26px] px-6 py-8"
-            style={{ backgroundColor: v.bg, aspectRatio: "9 / 16" }}
-          >
-            <img
-              src={avatarUrl}
-              alt=""
-              className="h-24 w-24 rounded-full object-cover"
-              style={{ border: "3px solid rgba(255,255,255,0.6)" }}
-            />
-            <span
-              className="mt-5 rounded-full px-4 py-1.5 text-[13px] font-semibold"
-              style={{ backgroundColor: v.accent, color: v.accentInk }}
-            >
-              {username || displayName}
-            </span>
-            <span className="mt-3 text-[15px] font-bold" style={{ color: v.ink }}>
-              {displayName}
-            </span>
-            <span
-              className="mt-auto text-[16px] font-bold tracking-tight"
-              style={{ color: v.ink, opacity: 0.9 }}
-            >
-              rroba
-            </span>
-            <span className="mt-2 text-[10px]" style={{ color: v.ink, opacity: 0.65 }}>
-              {profileUrl.replace(/^https?:\/\//, "")}
-            </span>
+  return <>
+    <div className="profile-share-header" onPointerDown={event => { gesture.current = { x: event.clientX, y: event.clientY }; }}
+      onPointerUp={event => { const start = gesture.current; gesture.current = null; if (start && event.clientY - start.y > 70 && Math.abs(event.clientX - start.x) < 80) close(); }}
+      onPointerCancel={() => { gesture.current = null; }}>
+      <span className="profile-share-handle" aria-hidden="true" />
+      <span /> <SheetTitle>{t("profile_sharing.title")}</SheetTitle>
+      <button type="button" className="profile-share-close" onClick={close}>{t("profile_sharing.close")}</button>
+    </div>
+    <SheetDescription id="profile-share-description" className="sr-only">{t("profile_sharing.description")}</SheetDescription>
+    <div className="profile-share-stage">
+      <div className="profile-share-carousel" ref={carousel} aria-label={t("profile_sharing.templates")} data-no-swipe-back>
+        {templates.map(kind => <div className="profile-share-slide" key={kind} data-template={kind}>
+          <div className="profile-share-card">
+            {cards?.[kind] ? <img src={cards[kind]?.url} width={1080} height={1920} alt={`${t(`profile_sharing.${kind}_label`)} · ${handle}`} /> :
+              <div role="status" className="profile-share-preparing">{failed || (profileQuery.isFetched && !profile) ? t("profile_sharing.prepare_error") : <><Loader2 size={24} className="animate-spin" />{t("profile_sharing.preparing")}</>}</div>}
+            {guide && <span className="profile-share-link-guide">{t("profile_sharing.place_link")}</span>}
           </div>
-        </div>
-
-        {/* Background variants */}
-        <div className="flex items-center justify-center gap-3 pb-3">
-          {VARIANTS.map((opt, i) => (
-            <button
-              key={opt.key}
-              type="button"
-              onClick={() => setVariant(i)}
-              aria-label={`Sfond ${i + 1}`}
-              className="grid place-items-center rounded-full transition-transform active:scale-90"
-              style={{
-                width: 34,
-                height: 34,
-                backgroundColor: opt.bg,
-                border:
-                  i === variant
-                    ? "2px solid var(--brand-ink)"
-                    : "1px solid var(--brand-border)",
-              }}
-            />
-          ))}
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-start justify-center gap-6 px-5 pb-7">
-          <Action
-            icon={busy === "save" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
-            label="Ruaj"
-            onClick={saveImage}
-          />
-          <Action
-            icon={busy === "share" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Share2 className="h-5 w-5" />}
-            label="Ndaj me..."
-            onClick={shareSystem}
-          />
-          <Action icon={<Link2 className="h-5 w-5" />} label="Kopjo lidhjen" onClick={copyLink} />
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
+        </div>)}
+      </div>
+    </div>
+    <div className="profile-share-controls">
+      <div className="profile-share-colors" aria-label={t("profile_sharing.colors")}>
+        {SHARE_COLORS.map((option, index) => <button type="button" key={option.key} aria-label={t(`profile_sharing.color_${option.key}`)} aria-pressed={color === index} onClick={() => setColor(index)}><span style={{ backgroundColor: option.background, color: option.ink }}><i /></span></button>)}
+      </div>
+      <div className="profile-share-dots">{templates.map(kind => <button type="button" key={kind} aria-label={t(`profile_sharing.${kind}_label`)} aria-pressed={active === kind} onClick={() => choose(kind)}><span /></button>)}</div>
+      <label className="profile-share-guide-toggle"><input type="checkbox" checked={guide} onChange={event => setGuide(event.target.checked)} />{t("profile_sharing.link_guide")}</label>
+    </div>
+    <div className="profile-share-footer">
+      <h3>{t("profile_sharing.title")}</h3>
+      <div className="profile-share-actions">
+        <ShareAction label="Instagram Story" kind="instagram" disabled={!selected || busy} icon={<ProfileShareSocialIcon kind="instagram" />} action={() => deliver("instagram")} />
+        <ShareAction label="Snapchat" kind="snapchat" disabled={!selected || busy} icon={<ProfileShareSocialIcon kind="snapchat" />} action={() => deliver("snapchat")} />
+        <ShareAction label={t("profile_sharing.save")} disabled={!selected || busy} icon={<Download />} action={() => deliver("save")} />
+        <ShareAction label={t("profile_sharing.share_via")} disabled={!selected || busy} icon={busy ? <Loader2 className="animate-spin" /> : <Share2 />} action={() => deliver("share")} />
+        <ShareAction label={t("profile_sharing.copy")} disabled={!profile || busy} icon={<Link2 />} action={copy} />
+      </div>
+    </div>
+  </>;
 }
-
-function Action({
-  icon,
-  label,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-[76px] flex-col items-center gap-2 active:opacity-70"
-    >
-      <span
-        className="grid h-14 w-14 place-items-center rounded-2xl"
-        style={{
-          backgroundColor: "rgba(45,21,33,0.06)",
-          border: "1px solid var(--brand-border)",
-          color: "var(--brand-ink)",
-        }}
-      >
-        {icon}
-      </span>
-      <span
-        className="text-center text-[11px] font-medium leading-tight"
-        style={{ color: "var(--brand-ink-secondary)" }}
-      >
-        {label}
-      </span>
-    </button>
-  );
+function ShareAction({ label, icon, action, disabled, kind = "neutral" }: { label: string; icon: React.ReactNode; action: () => void; disabled: boolean; kind?: string }) {
+  return <button type="button" disabled={disabled} onClick={action} className="profile-share-action" aria-label={label}><span className={`profile-share-action-icon profile-share-action-icon--${kind}`}>{icon}</span><span>{label}</span></button>;
 }

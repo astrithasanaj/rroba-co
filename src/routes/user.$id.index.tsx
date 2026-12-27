@@ -1,3 +1,5 @@
+import { useTranslation } from "@/i18n";
+import { IosShareIcon } from "@/components/marketplace/IosShareIcon";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -127,6 +129,7 @@ function Stat({
 // ---- Fetchers live in @/lib/profile-queries (shared with intent prefetch) ---
 
 function UserProfile() {
+  const { t } = useTranslation();
   const { id } = useParams({ from: "/user/$id/" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -291,7 +294,6 @@ function UserProfile() {
     }
   };
 
-  const profileUrl = `${typeof window !== "undefined" ? window.location.origin : "https://rroba.co"}/user/${id}`;
 
   const handleShare = () => {
     setMoreOpen(false);
@@ -445,6 +447,10 @@ function UserProfile() {
           <h1 className="type-profile-handle" style={{ fontSize: 14, fontWeight: 500, color: INK }}>
             {username}
           </h1>
+          <div className="flex items-center">
+          <button type="button" onClick={() => setShareOpen(true)} aria-label={t("common.share")} className="grid size-11 place-items-center" style={{ color: INK }}>
+            <IosShareIcon size={21} color={INK} strokeWidth={1.6} />
+          </button>
           <button
             onClick={() => setMoreOpen(true)}
             className="profile-btn grid place-items-center"
@@ -460,6 +466,7 @@ function UserProfile() {
           >
             <MoreHorizontal style={{ width: 22, height: 22 }} strokeWidth={1.8} />
           </button>
+          </div>
         </header>
 
         {/* Profile */}
@@ -812,10 +819,7 @@ function UserProfile() {
       <ShareProfileSheet
         open={shareOpen}
         onOpenChange={setShareOpen}
-        profileUrl={profileUrl}
-        displayName={displayName}
-        username={username}
-        avatarUrl={avatar}
+        profileId={id}
       />
 
       {/* Reviews */}
