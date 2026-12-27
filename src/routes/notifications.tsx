@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Heart, MessageCircle, Tag, Loader2, CheckCircle2, UserPlus, Bell, Bookmark } from "lucide-react";
 import { MobileShell } from "@/components/marketplace/MobileShell";
 import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/hooks/useCurrentUser";
+import { useNotificationInbox } from "@/hooks/useNotificationInbox";
 import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
 import { useTranslation } from "@/i18n";
 
@@ -67,45 +67,25 @@ function formatNotifTime(iso: string, t: (k: string, p?: Record<string, string |
 function NotificationsPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [me, setMe] = useState<string | null>(null);
-  const [items, setItems] = useState<Notif[]>([]);
+  const inbox = useNotificationInbox();
+  const { me, loading, error } = inbox;
+  const [storedItems, setItems] = useState<Notif[]>([]);
+  const currentIds = new Set(inbox.items.map((n) => n.id));
+  const items = storedItems.filter((n) => n.user_id === me && currentIds.has(n.id));
   const [actors, setActors] = useState<Record<string, ActorProfile>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
 
   useEffect(() => {
-    getCurrentUser().then((user) => {
-      if (!user) navigate({ to: "/auth" });
-      else setMe(user!.id);
-    });
-  }, [navigate]);
+    if (!inbox.authLoading && !me) navigate({ to: "/auth" });
+  }, [navigate, me, inbox.authLoading]);
 
   useEffect(() => {
+    setItems(inbox.items);
+    setActors({});
     if (!me) return;
     let active = true;
     const load = async () => {
-      const { data, error: qErr } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", me)
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (!active) return;
-      if (qErr) {
-        setError(true);
-        setLoading(false);
-        return;
-      }
-      const list = (data ?? []) as Notif[];
-      // Dedupe by id defensively (realtime may fire during load)
-      const seen = new Set<string>();
-      const deduped = list.filter((n) => (seen.has(n.id) ? false : (seen.add(n.id), true)));
-      setItems(deduped);
-      setError(false);
-      setLoading(false);
-
       const ids = Array.from(
-        new Set(deduped.map(actorIdOf).filter((x): x is string => !!x)),
+        new Set(inbox.items.map(actorIdOf).filter((x): x is string => !!x)),
       );
       if (ids.length) {
         const { data: profs } = await supabase
@@ -119,29 +99,21 @@ function NotificationsPage() {
       }
     };
     load();
-    const ch = supabase
-      .channel(`notif-${me}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${me}` },
-        () => load(),
-      )
-      .subscribe();
     return () => {
       active = false;
-      supabase.removeChannel(ch);
     };
-  }, [me]);
+  }, [me, inbox.items]);
 
   const markRead = async (n: Notif) => {
     if (n.read) return;
     // Optimistic update
     setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
-    const { error: uErr } = await supabase.from("notifications").update({ read: true }).eq("id", n.id);
+    const { error: uErr } = await supabase.from("notifications").update({ read: true }).eq("id", n.id).eq("user_id", me!);
     if (uErr) {
       // Rollback on failure
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: false } : x)));
     }
+    void inbox.refresh();
   };
 
   const goToTarget = (n: Notif) => {

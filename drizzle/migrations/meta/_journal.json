@@ -50,6 +50,27 @@
       "when": 1798376236736,
       "tag": "0006_drop_stale_listings_sold_notify_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798380082318,
+      "tag": "0007_notification_social_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798380128561,
+      "tag": "0008_notification_social_uniqueness_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798380163282,
+      "tag": "0009_notification_live_unread_deadline",
+      "breakpoints": true
     }
   ]
 }

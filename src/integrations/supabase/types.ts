@@ -558,6 +558,37 @@ export type Database = {
           },
         ]
       }
+      notification_lifecycle_rollback: {
+        Row: {
+          archived_at: string
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          read: boolean
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          read: boolean
+          type: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          read?: boolean
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -1038,6 +1069,37 @@ export type Database = {
       }
     }
     Views: {
+      current_notifications: {
+        Row: {
+          created_at: string | null
+          data: Json | null
+          expires_at: string | null
+          id: string | null
+          read: boolean | null
+          type: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          data?: Json | null
+          expires_at?: never
+          id?: string | null
+          read?: boolean | null
+          type?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          data?: Json | null
+          expires_at?: never
+          id?: string | null
+          read?: boolean | null
+          type?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       marketplace_listings: {
         Row: {
           brand: string | null
@@ -1179,7 +1241,12 @@ export type Database = {
         }
         Returns: number
       }
+      notification_inbox: { Args: Record<PropertyKey, never>; Returns: Json }
       purge_recommendation_interests: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      purge_social_notifications: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }

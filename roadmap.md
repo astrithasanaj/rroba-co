@@ -1,8 +1,10 @@
 # Current work
 
 - [x] Audit notification duplicates/lifecycle and prepare aggregate cleanup SQL, unread impact and recovery proposal.
-- [ ] Apply social-notification lifecycle, targeted cleanup, uniqueness and daily retention; waits on explicit schema/production-cleanup approval.
-- [ ] Update account-scoped inbox/unread synchronization without visual changes and run isolated database/browser/tests/typecheck/build checks; waits on approved database correction.
+- [x] Apply approved social-notification lifecycle, archive/delete the 29 targeted records, enforce uniqueness and daily retention.
+- [x] Verify shared account-scoped inbox/unread synchronization, isolated relationship tests, real browser removals/expiry/account changes and regression tests.
+- [x] Complete final typecheck/build and verify no isolated test listings, follows, likes or notifications remain.
+- [ ] Verify notification correction on physical iPhone/TestFlight; waits on device access. No automatic publication.
 
 - [x] Correct global toast placement/presentation only and verify isolated notifications across requested phone sizes/insets.
 - [x] Deliver toast screenshots/report and requested typecheck/build results.

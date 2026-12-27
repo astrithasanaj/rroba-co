@@ -19,3 +19,4 @@
 - Selling brand choices (create and edit) come only from `src/lib/brand-catalog.ts` through the shared `SellBrandPicker`; Explore brand filters stay derived from available listings in `listing-search.ts`, so shopping never lists brands without inventory.
 
 - Keep toast presentation and live top-navigation measurement centralized in the shared Sonner host; use existing native inset tokens without moving headers or changing toast callers.
+- Social notification lifecycle is enforced by database relationship triggers and unique keys; inbox and Home share `useNotificationInbox`, owner-only reads, private data-free change signals and server-clock expiry so cleanup, reconnects and account changes stay consistent.

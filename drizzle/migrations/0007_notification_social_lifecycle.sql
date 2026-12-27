@@ -1,0 +1,57 @@
+CREATE TABLE public.notification_lifecycle_rollback (id uuid PRIMARY KEY,user_id uuid NOT NULL,type text NOT NULL,read boolean NOT NULL,data jsonb NOT NULL,created_at timestamptz NOT NULL,archived_at timestamptz NOT NULL DEFAULT now());
+ALTER TABLE public.notification_lifecycle_rollback ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.notification_lifecycle_rollback FROM PUBLIC,anon,authenticated;
+GRANT ALL ON public.notification_lifecycle_rollback TO service_role;
+COMMENT ON TABLE public.notification_lifecycle_rollback IS 'Private recovery copy for approved social notification cleanup; no application access.';
+CREATE INDEX notifications_social_actor_idx ON public.notifications(user_id,type,(CASE WHEN type='new_follower' THEN data->>'follower_id' ELSE data->>'liker_id' END),(data->>'listing_id')) WHERE type IN ('new_follower','like');
+CREATE INDEX notifications_social_expiry_idx ON public.notifications(created_at) WHERE type IN ('new_follower','like');
+CREATE OR REPLACE FUNCTION public.guard_social_notification() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE actor text; listing text; started timestamptz;
+BEGIN
+ IF NEW.type NOT IN ('new_follower','like') THEN RETURN NEW; END IF;
+ IF TG_OP='UPDATE' AND NEW.user_id=OLD.user_id AND NEW.type=OLD.type AND NEW.data=OLD.data AND NEW.created_at=OLD.created_at THEN RETURN NEW; END IF;
+ actor:=CASE WHEN NEW.type='new_follower' THEN NEW.data->>'follower_id' ELSE NEW.data->>'liker_id' END;
+ listing:=NEW.data->>'listing_id';
+ IF actor IS NULL OR actor !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN RAISE EXCEPTION 'Invalid social notification actor'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.profiles WHERE id=actor::uuid) THEN RETURN NULL; END IF;
+ IF NEW.type='new_follower' THEN SELECT created_at INTO started FROM public.followers WHERE follower_id=actor::uuid AND following_id=NEW.user_id;
+ ELSE
+  IF listing IS NULL OR listing !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN RAISE EXCEPTION 'Invalid social notification listing'; END IF;
+  SELECT k.created_at INTO started FROM public.listing_likes k JOIN public.listings l ON l.id=k.listing_id WHERE k.user_id=actor::uuid AND k.listing_id=listing::uuid AND l.user_id=NEW.user_id;
+ END IF;
+ IF started IS NULL OR NEW.created_at<started THEN RETURN NULL; END IF;
+ PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(NEW.user_id::text||NEW.type||actor||CASE WHEN NEW.type='like' THEN listing ELSE '' END,0));
+ IF EXISTS(SELECT 1 FROM public.notifications n WHERE n.id<>NEW.id AND n.user_id=NEW.user_id AND n.type=NEW.type AND (CASE WHEN n.type='new_follower' THEN n.data->>'follower_id' ELSE n.data->>'liker_id' END)=actor AND (NEW.type<>'like' OR n.data->>'listing_id'=listing)) THEN RETURN NULL; END IF;
+ RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.guard_social_notification() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER notifications_social_guard BEFORE INSERT OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.guard_social_notification();
+CREATE OR REPLACE FUNCTION public.remove_follow_notification() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN DELETE FROM public.notifications WHERE user_id=OLD.following_id AND type='new_follower' AND data->>'follower_id'=OLD.follower_id::text; RETURN OLD; END $$;
+CREATE TRIGGER followers_remove_notification AFTER DELETE ON public.followers FOR EACH ROW EXECUTE FUNCTION public.remove_follow_notification();
+REVOKE ALL ON FUNCTION public.remove_follow_notification() FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.remove_like_notification() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN DELETE FROM public.notifications WHERE type='like' AND data->>'liker_id'=OLD.user_id::text AND data->>'listing_id'=OLD.listing_id::text; RETURN OLD; END $$;
+CREATE TRIGGER likes_remove_notification AFTER DELETE ON public.listing_likes FOR EACH ROW EXECUTE FUNCTION public.remove_like_notification();
+REVOKE ALL ON FUNCTION public.remove_like_notification() FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.remove_actor_social_notifications() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN DELETE FROM public.notifications WHERE (type='new_follower' AND data->>'follower_id'=OLD.id::text) OR (type='like' AND data->>'liker_id'=OLD.id::text); RETURN OLD; END $$;
+CREATE TRIGGER profiles_remove_social_notifications AFTER DELETE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.remove_actor_social_notifications();
+REVOKE ALL ON FUNCTION public.remove_actor_social_notifications() FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.remove_listing_social_notifications() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN DELETE FROM public.notifications WHERE type='like' AND data->>'listing_id'=OLD.id::text; RETURN OLD; END $$;
+CREATE TRIGGER listings_remove_social_notifications AFTER DELETE ON public.listings FOR EACH ROW EXECUTE FUNCTION public.remove_listing_social_notifications();
+REVOKE ALL ON FUNCTION public.remove_listing_social_notifications() FROM PUBLIC,anon,authenticated;
+CREATE OR REPLACE FUNCTION public.notify_on_follow() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN INSERT INTO public.notifications(user_id,type,data,created_at) VALUES(NEW.following_id,'new_follower',jsonb_build_object('follower_id',NEW.follower_id),NEW.created_at); RETURN NEW; END $$;
+CREATE OR REPLACE FUNCTION public.notify_on_like() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE owner_id uuid; BEGIN SELECT user_id INTO owner_id FROM public.listings WHERE id=NEW.listing_id; IF owner_id IS NOT NULL AND owner_id<>NEW.user_id THEN INSERT INTO public.notifications(user_id,type,data,created_at) VALUES(owner_id,'like',jsonb_build_object('listing_id',NEW.listing_id,'liker_id',NEW.user_id),NEW.created_at); END IF; RETURN NEW; END $$;
+REVOKE ALL ON FUNCTION public.notify_on_follow(),public.notify_on_like() FROM PUBLIC,anon,authenticated;
+CREATE VIEW public.current_notifications WITH (security_invoker=true) AS SELECT n.*,CASE WHEN type IN ('new_follower','like') THEN created_at+interval '3 months' END expires_at FROM public.notifications n WHERE type NOT IN ('new_follower','like') OR (created_at+interval '3 months'>now() AND EXISTS(SELECT 1 FROM public.profiles p WHERE p.id::text=CASE WHEN type='new_follower' THEN data->>'follower_id' ELSE data->>'liker_id' END));
+GRANT SELECT ON public.current_notifications TO authenticated,service_role;
+CREATE OR REPLACE FUNCTION public.notification_inbox() RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $$ SELECT jsonb_build_object('items',coalesce((SELECT jsonb_agg(to_jsonb(n)) FROM (SELECT * FROM public.current_notifications WHERE user_id=(select auth.uid()) ORDER BY created_at DESC,id DESC LIMIT 100) n),'[]'::jsonb),'unread',(SELECT count(*) FROM public.current_notifications WHERE user_id=(select auth.uid()) AND NOT read),'nextExpiresAt',(SELECT min(expires_at) FROM public.current_notifications WHERE user_id=(select auth.uid())),'serverNow',now()); $$;
+REVOKE ALL ON FUNCTION public.notification_inbox() FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.notification_inbox() TO authenticated,service_role;
+CREATE POLICY "Notification private change signals" ON realtime.messages FOR SELECT TO authenticated USING (extension='broadcast' AND realtime.topic()='notifications:'||(select auth.uid())::text);
+CREATE OR REPLACE FUNCTION public.notification_change_signal() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE recipient uuid; BEGIN
+ IF TG_OP='DELETE' THEN FOR recipient IN SELECT DISTINCT user_id FROM old_rows LOOP PERFORM realtime.send('{}'::jsonb,'changed','notifications:'||recipient::text,true); END LOOP;
+ ELSIF TG_OP='INSERT' THEN FOR recipient IN SELECT DISTINCT user_id FROM new_rows LOOP PERFORM realtime.send('{}'::jsonb,'changed','notifications:'||recipient::text,true); END LOOP;
+ ELSE FOR recipient IN SELECT user_id FROM new_rows UNION SELECT user_id FROM old_rows LOOP PERFORM realtime.send('{}'::jsonb,'changed','notifications:'||recipient::text,true); END LOOP; END IF; RETURN NULL; END $$;
+REVOKE ALL ON FUNCTION public.notification_change_signal() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER notification_signal_insert AFTER INSERT ON public.notifications REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public.notification_change_signal();
+CREATE TRIGGER notification_signal_update AFTER UPDATE ON public.notifications REFERENCING NEW TABLE AS new_rows OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.notification_change_signal();
+CREATE TRIGGER notification_signal_delete AFTER DELETE ON public.notifications REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public.notification_change_signal();
