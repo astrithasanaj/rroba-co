@@ -17,3 +17,5 @@
 - Use `marketplace_listings` plus `listing-availability.ts` for public discovery and purchase eligibility, and one root expiration scheduler in `useListingAvailability.ts`; keep owner/history queries on their existing sources so management and sold history survive availability removal.
 - Top insets come from Despia's documented runtime variables with env fallbacks in `src/styles.css`; the root frame owns ordinary pages, fullscreen portals own their viewport inset, and the product gallery uses the root inset with local control positioning, to avoid double spacing without touching bottom positioning.
 - Selling brand choices (create and edit) come only from `src/lib/brand-catalog.ts` through the shared `SellBrandPicker`; Explore brand filters stay derived from available listings in `listing-search.ts`, so shopping never lists brands without inventory.
+
+- Keep toast presentation and live top-navigation measurement centralized in the shared Sonner host; use existing native inset tokens without moving headers or changing toast callers.

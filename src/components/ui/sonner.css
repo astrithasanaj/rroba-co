@@ -1,0 +1,53 @@
+/* Scoped to the one global toast host; page and native inset ownership is unchanged. */
+[data-sonner-toaster].rroba-toaster {
+  width: min(420px, calc(100vw - 32px));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+  font-family: var(--font-sans);
+}
+[data-sonner-toaster].rroba-toaster [data-sonner-toast] {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #5A2E4A;
+  color: #FFFFFF;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .12);
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19px;
+  backdrop-filter: none;
+  filter: none;
+  pointer-events: auto;
+  transition: transform 200ms ease, opacity 180ms ease, height 200ms ease;
+}
+[data-sonner-toaster].rroba-toaster [data-sonner-toast][data-type="error"] { background: #A32935; }
+[data-sonner-toaster].rroba-toaster [data-sonner-toast][data-type="warning"] { background: #79500F; }
+[data-sonner-toaster].rroba-toaster [data-sonner-toast][data-y-position="top"] { --y: translateY(8px); }
+[data-sonner-toaster].rroba-toaster [data-sonner-toast][data-mounted="true"] { opacity: 1; --y: translateY(var(--offset)); }
+[data-sonner-toaster].rroba-toaster [data-sonner-toast][data-removed="true"][data-swipe-out="false"] {
+  --y: translateY(calc(var(--offset) + 8px));
+  opacity: 0;
+  transition-duration: 180ms;
+}
+[data-sonner-toaster].rroba-toaster [data-sonner-toast][data-visible="false"] { opacity: 0; pointer-events: none; }
+[data-sonner-toaster].rroba-toaster [data-icon] { width: 20px; height: 20px; margin: 0; }
+[data-sonner-toaster].rroba-toaster [data-icon] svg { width: 20px; height: 20px; margin: 0; }
+[data-sonner-toaster].rroba-toaster [data-content] { min-width: 0; flex: 1; }
+[data-sonner-toaster].rroba-toaster :is([data-title], [data-description]) {
+  color: #FFFFFF;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+[data-sonner-toaster].rroba-toaster [data-button] { background: #FFFFFF; color: #5A2E4A; }
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster].rroba-toaster, [data-sonner-toaster].rroba-toaster [data-sonner-toast] { transition: none; animation: none; }
+}

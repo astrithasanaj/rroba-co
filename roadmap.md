@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Correct global toast placement/presentation only and verify isolated notifications across requested phone sizes/insets.
+- [x] Deliver toast screenshots/report and requested typecheck/build results.
+- [ ] Verify toast correction on physical iPhone/TestFlight; waits on device access.
+
 - [x] Correct marketplace photo delivery/display to 4:5 contain and put product gallery below the existing native top inset.
 - [x] Verify the stored coat, varied photo proportions, five mobile sizes/insets, gallery actions, cache, tests/typecheck/build, and deliver before/after evidence.
 - [ ] Verify corrected gallery on physical TestFlight; waits on iPhone/device access.
