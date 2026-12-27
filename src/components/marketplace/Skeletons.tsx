@@ -15,9 +15,8 @@ export function SkeletonBox({
   return <div className={className} style={{ ...shimmerStyle, ...style }} />;
 }
 
-export function ListingCardSkeleton({ aspect = "3/4" }: { aspect?: "3/4" | "1/1" | "4/5" }) {
-  const aspectClass =
-    aspect === "1/1" ? "aspect-square" : aspect === "4/5" ? "aspect-[4/5]" : "aspect-[3/4]";
+export function ListingCardSkeleton(_props: { aspect?: "3/4" | "1/1" | "4/5" }) {
+  const aspectClass = "aspect-[4/5]";
   return (
     <div>
       <SkeletonBox className={`w-full ${aspectClass} rounded-2xl`} />
@@ -31,7 +30,7 @@ export function ListingCardSkeleton({ aspect = "3/4" }: { aspect?: "3/4" | "1/1"
 
 export function ProductGridSkeleton({
   count = 6,
-  aspect = "3/4",
+  aspect = "4/5",
 }: {
   count?: number;
   aspect?: "3/4" | "1/1" | "4/5";
@@ -49,7 +48,7 @@ export function ProfileGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid grid-cols-2 gap-px">
       {Array.from({ length: count }).map((_, i) => (
-        <SkeletonBox key={i} className="aspect-square w-full" />
+        <SkeletonBox key={i} className="aspect-[4/5] w-full" />
       ))}
     </div>
   );

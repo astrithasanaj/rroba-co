@@ -662,7 +662,7 @@ function UserProfile() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="aspect-square animate-pulse"
+                className="aspect-[4/5] animate-pulse"
                 style={{ backgroundColor: "var(--brand-rose-soft)" }}
               />
             ))}
@@ -675,8 +675,8 @@ function UserProfile() {
         ) : (
           <div className="grid grid-cols-2" style={{ gap: 1.5, backgroundColor: "var(--brand-cream)" }}>
             {sorted.map((l, i) => (
-              <div key={l.id} className="relative overflow-hidden" style={{ aspectRatio: "1 / 1" }}>
-                <ListingCard listing={l} aspect="1/1" isOnProfileGrid eager={i < 4} />
+              <div key={l.id} className="relative overflow-hidden" style={{ aspectRatio: "4 / 5" }}>
+                <ListingCard listing={l} aspect="4/5" isOnProfileGrid eager={i < 4} />
               </div>
             ))}
           </div>

@@ -131,7 +131,7 @@ export function ImageGallery({ images, alt, presentation, fullscreen = false }: 
                   alt={`${alt} ${i + 1}`}
                   draggable={false}
                   {...(presentation === "product" && i === 0 ? { fetchPriority: "high" as const } : {})}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain object-center"
                 />
               </TransformComponent>
             </TransformWrapper>

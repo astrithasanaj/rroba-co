@@ -287,10 +287,10 @@ function ManageListingPage() {
           <div className="flex gap-4">
             <div
               className="overflow-hidden rounded-2xl"
-              style={{ width: "45%", aspectRatio: "1 / 1", backgroundColor: CARD }}
+              style={{ width: "45%", aspectRatio: "4 / 5", backgroundColor: CARD }}
             >
               {listing.coverUrl && (
-                <img src={listing.coverUrl} alt={listing.title} className="h-full w-full object-cover" />
+                <img src={listing.coverUrl} alt={listing.title} className="h-full w-full object-contain object-center" />
               )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">

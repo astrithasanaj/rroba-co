@@ -54,7 +54,10 @@ const signedUrlCache = new Map<string, CacheEntry>();
 // parallelt. Fjernes etter resolve/reject.
 const inFlight = new Map<string, Promise<string | undefined>>();
 
-const cacheKeyFor = (path: string, thumbnail: boolean) => (thumbnail ? `thumb:${path}` : path);
+const PRODUCT_THUMBNAIL = { width: 400, height: 500, resize: "contain", quality: 70 } as const;
+const cacheKeyFor = (path: string, thumbnail: boolean) => (thumbnail
+  ? `thumb:${PRODUCT_THUMBNAIL.width}x${PRODUCT_THUMBNAIL.height}:${PRODUCT_THUMBNAIL.resize}:q${PRODUCT_THUMBNAIL.quality}:${path}`
+  : path);
 
 const now = () => Date.now();
 
@@ -104,7 +107,7 @@ async function mapWithConcurrency<T, R>(
 async function signOne(path: string, thumbnail: boolean): Promise<string | undefined> {
   if (thumbnail) {
     const { data } = await supabase.storage.from("photos").createSignedUrl(path, SIGN_TTL, {
-      transform: { width: 400, height: 400, resize: "cover", quality: 70 },
+      transform: PRODUCT_THUMBNAIL,
     });
     return data?.signedUrl;
   }

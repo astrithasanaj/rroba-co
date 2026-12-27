@@ -694,7 +694,7 @@ function FeedCardSkeleton() {
     <div>
       <SkeletonBox
         className="w-full rounded-[11px]"
-        style={{ aspectRatio: "9 / 10", backgroundColor: "var(--home-sand)" }}
+        style={{ aspectRatio: "4 / 5", backgroundColor: "var(--home-sand)" }}
       />
       <div className="mt-2 space-y-1.5 px-1">
         <SkeletonBox

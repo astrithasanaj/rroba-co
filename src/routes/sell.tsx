@@ -565,8 +565,8 @@ function SellPage() {
                           src={image.previewUrl}
                           alt={t("create.photo_number", { number: i + 1 })}
                           width={440}
-                          height={440}
-                          className="aspect-square w-full object-contain"
+                          height={550}
+                          className="aspect-[4/5] w-full bg-background object-contain"
                         />
                         {images.length > 1 && (
                           <span className="absolute bottom-3 right-3 rounded-full bg-background/90 px-3 py-1 text-sm">

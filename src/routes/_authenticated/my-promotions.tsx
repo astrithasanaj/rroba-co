@@ -199,14 +199,14 @@ function MyPromotionsPage() {
                         className="overflow-hidden"
                         style={{
                           width: 56,
-                          height: 56,
+                          height: 70,
                           borderRadius: 10,
                           backgroundColor: DIVIDER,
                           flexShrink: 0,
                         }}
                       >
                         {l.coverUrl && (
-                          <img src={l.coverUrl} alt="" className="h-full w-full object-cover" />
+                          <img src={l.coverUrl} alt="" className="h-full w-full object-contain object-center" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">

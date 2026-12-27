@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Correct marketplace photo delivery/display to 4:5 contain and put product gallery below the existing native top inset.
+- [x] Verify the stored coat, varied photo proportions, five mobile sizes/insets, gallery actions, cache, tests/typecheck/build, and deliver before/after evidence.
+- [ ] Verify corrected gallery on physical TestFlight; waits on iPhone/device access.
+
 - [x] Verify all seven Home category destinations in both languages and session states; bypass only the two legacy gender-choice redirects.
 
 - [x] Add local non-destructive 4:5 photo editing, stable photo identities, and thumbnail/editor integration without changing camera/publishing.

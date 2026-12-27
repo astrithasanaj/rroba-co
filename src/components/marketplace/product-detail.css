@@ -9,12 +9,12 @@
 }
 .product-page-root .product-image-gallery,
 .product-gallery-placeholder {
-  height: min(48dvh, 108vw, 518px);
-  min-height: 280px;
-  background: var(--brand-rose-soft);
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--background);
 }
 .product-floating-controls {
-  top: calc(12px + var(--rroba-safe-top));
+  top: 12px;
   pointer-events: none;
 }
 .product-icon-button { width: 52px; height: 52px; flex-shrink: 0; }

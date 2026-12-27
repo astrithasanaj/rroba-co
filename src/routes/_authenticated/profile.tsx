@@ -1136,7 +1136,7 @@ function ListingGridTile({
     <Link
       {...linkProps}
       className="own-profile-tile relative block aspect-[4/5] overflow-hidden"
-      style={{ backgroundColor: "var(--brand-rose-soft)", borderRadius: 0 }}
+      style={{ backgroundColor: "var(--background)", borderRadius: 0 }}
     >
       {hasCover ? (
         <img
@@ -1148,7 +1148,7 @@ function ListingGridTile({
           decoding="async"
           onError={() => setBroken(true)}
           style={{
-            objectFit: "cover",
+            objectFit: "contain",
             objectPosition: "center",
             ...(isSold ? { filter: "brightness(0.80) saturate(0.60)" } : {}),
           }}

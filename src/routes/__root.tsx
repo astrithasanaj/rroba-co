@@ -181,7 +181,6 @@ function RootComponent() {
         <UserCollectionsProvider>
           <div
             className="rroba-app-frame"
-            data-fullbleed={/^\/product\/[^/]+\/?$/.test(pathname) || undefined}
             style={{
               position: "relative",
               width: "100%",

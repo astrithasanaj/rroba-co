@@ -111,7 +111,7 @@ export function PhotoStrip({
             alt={t("create.photo_number", { number: i + 1 })}
             width={84}
             height={105}
-            className="size-full object-cover"
+            className="size-full bg-background object-contain object-center"
           />
           <button
             aria-label={t("create.photo_edit_number", { number: i + 1 })}

@@ -13,7 +13,6 @@ import { prefetchPublicProfile } from "@/lib/profile-queries";
 
 export function ListingCard({
   listing,
-  aspect = "3/4",
   eager = false,
   isOnProfileGrid = false,
   variant = "default",
@@ -32,11 +31,7 @@ export function ListingCard({
   // two short text rows. Profile grids keep their own layout.
   const isFeed = variant === "feed" || (variant === "default" && !isOnProfileGrid);
   const isCompact = isHome || isFeed;
-  const aspectClass = isFeed
-    ? "aspect-[9/10]"
-    : isHome
-    ? "aspect-square"
-    : aspect === "1/1" ? "aspect-square" : aspect === "4/5" ? "aspect-[4/5]" : "aspect-[3/4]";
+  const aspectClass = "aspect-[4/5]";
   const isSold = listing.sold || listing.status === "sold";
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageBroken, setImageBroken] = useState(false);
@@ -65,14 +60,14 @@ export function ListingCard({
     >
       <div
         className={`relative ${aspectClass} overflow-hidden ${isFeed ? "rounded-[11px]" : isHome ? "rounded-[22px]" : "rounded-2xl"}`}
-        style={{ position: "relative", backgroundColor: "var(--brand-rose-soft)" }}
+        style={{ position: "relative", backgroundColor: "var(--background)" }}
       >
         {/* Stabil placeholder — reserverer alltid plassen, ingen layout shift */}
         <div
           aria-hidden="true"
           className="absolute inset-0"
           style={{
-            backgroundColor: "var(--brand-rose-soft)",
+            backgroundColor: "var(--background)",
             opacity: hasCover && imageLoaded ? 0 : 1,
             transition: "opacity 80ms linear",
           }}
@@ -87,10 +82,10 @@ export function ListingCard({
             fetchPriority={eager ? "high" : "auto"}
             onLoad={() => setImageLoaded(true)}
             onError={() => setImageBroken(true)}
-            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-contain object-center"
             style={{
               opacity: imageLoaded ? 1 : 0,
-              transition: "opacity 80ms linear, transform 500ms",
+              transition: "opacity 80ms linear",
               filter: isSold && isOnProfileGrid ? "brightness(0.82) saturate(0.65)" : "none",
             }}
           />

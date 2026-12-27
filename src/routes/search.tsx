@@ -1432,7 +1432,7 @@ function ResultCardPlaceholder() {
   return (
     <div aria-hidden="true">
       <div
-        className="aspect-[9/10] rounded-[11px]"
+        className="aspect-[4/5] rounded-[11px]"
         style={{ backgroundColor: "var(--brand-rose-soft)" }}
       />
       <div className="mt-2 space-y-1.5 px-1">
