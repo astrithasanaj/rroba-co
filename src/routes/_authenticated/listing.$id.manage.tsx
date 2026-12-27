@@ -25,6 +25,7 @@ import { ReviewsSheet } from "@/components/marketplace/ReviewsSheet";
 import { useQueryClient } from "@tanstack/react-query";
 import { applyListingPriceToCache, parseListingPrice } from "@/lib/listing-price";
 import { useTranslation } from "@/i18n";
+import { SoldRibbon } from "@/components/marketplace/SoldRibbon";
 
 export const Route = createFileRoute("/_authenticated/listing/$id/manage")({
   component: () => (<SwipeBackWrapper><ManageListingPage /></SwipeBackWrapper>),
@@ -120,6 +121,14 @@ function ManageListingPage() {
     setPriceOpen(false);
   };
 
+  // After the database confirms a sold/active change, refresh the lists that show this listing.
+  const syncSoldState = () => {
+    for (const key of ["profile-listings", "profile-stats", "user-public-listings", "user-public-stats"]) {
+      void queryClient.invalidateQueries({ queryKey: [key, user.id] });
+    }
+    void queryClient.invalidateQueries({ queryKey: ["product-listing", id] });
+  };
+
   const toggleSold = async () => {
     if (!listing) return;
     const next = !listing.sold;
@@ -141,7 +150,7 @@ function ManageListingPage() {
         toast.error(error.message);
         return;
       }
-      toast.success("Artikulli u rikthye si aktiv");
+      toast.success("Artikulli u rikthye si aktiv"); syncSoldState();
       load();
       return;
     }
@@ -169,7 +178,7 @@ function ManageListingPage() {
         toast.error(error.message);
         return;
       }
-      toast.success("Artikulli u shënua si i shitur");
+      toast.success("Artikulli u shënua si i shitur"); syncSoldState();
       load();
       return;
     }
@@ -214,7 +223,7 @@ function ManageListingPage() {
     }
 
     setBuyerPickerOpen(false);
-    toast.success("Artikulli u shënua si i shitur");
+    toast.success("Artikulli u shënua si i shitur"); syncSoldState();
     setRateBuyer(buyer);
     setReviewOpen(true);
     load();
@@ -300,12 +309,13 @@ function ManageListingPage() {
         <section className="px-4 pt-2">
           <div className="flex gap-4">
             <div
-              className="overflow-hidden rounded-2xl"
+              className="relative overflow-hidden rounded-2xl"
               style={{ width: "45%", aspectRatio: "4 / 5", backgroundColor: CARD }}
             >
               {listing.coverUrl && (
                 <img src={listing.coverUrl} alt={listing.title} className="h-full w-full object-contain object-center" />
               )}
+              {(listing.sold || listing.status === "sold") && <SoldRibbon />}
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
               <p className="line-clamp-2 text-xl font-bold leading-tight" style={{ color: INK }}>

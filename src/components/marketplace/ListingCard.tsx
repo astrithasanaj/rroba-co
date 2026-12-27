@@ -1,3 +1,4 @@
+import { SoldRibbon } from "@/components/marketplace/SoldRibbon";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
@@ -86,7 +87,6 @@ export function ListingCard({
             style={{
               opacity: imageLoaded ? 1 : 0,
               transition: "opacity 80ms linear",
-              filter: isSold && isOnProfileGrid ? "brightness(0.82) saturate(0.65)" : "none",
             }}
           />
         )}
@@ -131,28 +131,7 @@ export function ListingCard({
         )}
 
 
-        {isSold && isOnProfileGrid && (
-          <span
-            style={{
-              position: "absolute",
-              top: 18,
-              right: -28,
-              width: 110,
-              background: "var(--brand-rose)",
-              color: "#ffffff",
-              fontSize: 11,
-              fontWeight: 700,
-              textAlign: "center",
-              padding: "5px 0",
-              transform: "rotate(45deg)",
-              zIndex: 3,
-              letterSpacing: "0.5px",
-              textTransform: "uppercase",
-            }}
-          >
-            Shitur
-          </span>
-        )}
+        {isSold && <SoldRibbon />}
 
         {badge && (
           <span

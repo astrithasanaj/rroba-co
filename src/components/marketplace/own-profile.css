@@ -152,10 +152,6 @@
   color: var(--primary-foreground);
   margin: 3px 0 0;
 }
-.own-profile .own-profile-sold-ribbon {
-  font-size: .5625rem !important;
-  line-height: .8125rem !important;
-}
 .own-profile .own-profile-empty { padding: 44px 24px 32px !important; }
 .own-profile .own-profile-empty-icon {
   width: 50px !important;

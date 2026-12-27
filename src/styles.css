@@ -511,3 +511,37 @@ button[style*="font-weight: 900"] { font-weight: 600 !important; }
 
 [style*="font-weight: 800"], [style*="font-weight: 900"] { font-weight: 600 !important; }
 [style*="font-weight: 700"]:not(.type-brand):not(.messages-participant) { font-weight: 600 !important; }
+
+/* Sold ribbon: a square corner region (40% of the photo width) clips a 45° band. */
+.sold-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  width: 40%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.sold-ribbon-band {
+  position: absolute;
+  top: 39.5%;
+  left: 60.5%;
+  width: 170%;
+  height: clamp(16px, 26cqw, 21px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%) rotate(45deg);
+  transform-origin: center;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: inherit;
+  font-size: clamp(10px, 15.4cqw, 12px);
+  font-weight: 600;
+  line-height: 1.3334;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+}

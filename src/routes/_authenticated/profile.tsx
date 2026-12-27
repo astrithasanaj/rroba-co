@@ -49,6 +49,7 @@ import { compressImage, AVATAR_OPTIONS } from "@/utils/compressImage";
 import { hydrateListings, type ListingRow, type ListingView } from "@/lib/listings";
 import { getMembershipPlan } from "@/lib/membership-plans";
 import { useTranslation, type Language } from "@/i18n";
+import { SoldRibbon } from "@/components/marketplace/SoldRibbon";
 import { PRIVACY_POLICY } from "@/lib/privacy-policy-content";
 import { TERMS_OF_SERVICE } from "@/lib/terms-content";
 import { LegalText } from "@/components/legal/LegalText";
@@ -103,7 +104,6 @@ const SOLD = "var(--brand-rose)";
 const BORDER_STRONG = "var(--brand-border-strong)";
 const FOCUS_CLASS = "focus:outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_35%,transparent)]";
 // Lokale semantiske farge-konstanter (kun brukt i profil).
-const OVERLAY_GLYPH = "#ffffff";
 const GLASS_BG = "rgba(255,255,255,0.7)";
 const GLASS_BORDER = "color-mix(in srgb, var(--brand-border) 80%, transparent)";
 const DARK_GLASS_BG = "rgba(255,255,255,0.12)";
@@ -1150,7 +1150,6 @@ function ListingGridTile({
           style={{
             objectFit: "contain",
             objectPosition: "center",
-            ...(isSold ? { filter: "brightness(0.80) saturate(0.60)" } : {}),
           }}
         />
       ) : (
@@ -1172,30 +1171,6 @@ function ListingGridTile({
         </p>
       </div>
     </Link>
-  );
-}
-
-function SoldRibbon() {
-  const { t } = useTranslation();
-  return (
-    <div
-      className="own-profile-sold-ribbon pointer-events-none absolute"
-      style={{
-        top: 13,
-        right: -23,
-        width: 82,
-        background: SOLD,
-        color: OVERLAY_GLYPH,
-        fontSize: 9,
-        fontWeight: 700,
-        textAlign: "center",
-        padding: "4px 0",
-        transform: "rotate(45deg)",
-        zIndex: 3,
-      }}
-    >
-      {t("profile.sold_ribbon")}
-    </div>
   );
 }
 
