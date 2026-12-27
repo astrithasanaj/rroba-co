@@ -728,7 +728,7 @@ function StepStyle({
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
               <Chip key={c} active={cats.includes(c)} onClick={() => toggleCat(c)}>
-                {c}
+                {c === "Outdoor & sport" ? "Sport & pajisje" : c}
               </Chip>
             ))}
           </div>

@@ -25,7 +25,7 @@ describe("category shortcuts", () => {
       for (const category of shortcut.categories) expect(stored.has(category)).toBe(true);
     }
     expect(SHORTCUTS.kepuce.categories).toEqual(["Këpucë"]);
-    expect(SHORTCUTS.sport.categories).toEqual(["Outdoor & sport"]);
+    expect(SHORTCUTS.sport.categories).toEqual(["Veshje", "Këpucë"]);
   });
 
   it("keeps every stored category reachable from the women's and children's photos", () => {
@@ -35,7 +35,7 @@ describe("category shortcuts", () => {
       ),
     );
     for (const node of CATEGORY_TAXONOMY) {
-      for (const category of node.categories) expect(reachable.has(category)).toBe(true);
+      for (const category of node.categories) expect(reachable.has(category) || node.key === "outdoor").toBe(true);
     }
   });
 
@@ -54,7 +54,7 @@ describe("category shortcuts", () => {
 
   it("offers the existing product types under a shortcut", () => {
     expect(refineOptions(SHORTCUTS.kepuce, []).map((o) => o.key)).toContain("mode::Sandale");
-    expect(refineOptions(SHORTCUTS.sport, []).map((o) => o.key)).toContain("outdoor::Fitness");
+    expect(refineOptions(SHORTCUTS.sport, []).map((o) => o.key)).toContain("mode::Veshje sportive");
     expect(refineOptions(SHORTCUTS.vajza, []).map((o) => o.label)).toEqual([
       "Veshje", "Këpucë", "Lodra", "Karrocë", "Aksesorë bebeje", "Të tjera",
     ]);

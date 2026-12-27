@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Inspect existing sports assignments; no customer listing needs reassignment.
+- [x] Rename sports equipment, replace its photo and isolate equipment from preserved clothing paths.
+- [x] Verify six browsing/selector groups, five viewport sizes, real query responses and all 285 tests; deliver screenshots/report without publishing.
+
 - [x] Implement shared create/edit photo controls, inline errors and stable hold-to-reorder.
 - [x] Verify real browser taps/drags, errors, saved order and deliver requested screenshots/report; 14 groups, 279 tests and production build passed.
 - [ ] Verify physical iPhone/Despia/TestFlight photo gestures; waits on native device access.

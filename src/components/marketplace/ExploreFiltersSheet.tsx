@@ -73,6 +73,7 @@ type Props = {
   /** Browsing context that Pastro must keep (the selected main category, if any). */
   baseSelection?: CategorySelection;
   browsingSummary?: string;
+  equipmentScope?: boolean;
   genderTab: GenderTab | null;
   shortcut: Shortcut | null;
   brandIndex: BrandEntry[];
@@ -89,6 +90,7 @@ export function ExploreFiltersSheet({
   selection,
   baseSelection,
   browsingSummary,
+  equipmentScope = false,
   genderTab,
   shortcut,
   brandIndex,
@@ -140,12 +142,12 @@ export function ExploreFiltersSheet({
 
   const sizeGroups: SizeFilterGroup[] = useMemo(
     () =>
-      sizeGroupsFor(genderTab, childrenScope ? kidsShortcut({ subs: [...draftSelection.subcategories] }) ?? shortcut : shortcut, childrenScope ? kidsProductTypes(draftSelection) : selectedSubcategoryLabels(draftSelection)).map((group) => ({
+      (equipmentScope ? [] : sizeGroupsFor(genderTab, childrenScope ? kidsShortcut({ subs: [...draftSelection.subcategories] }) ?? shortcut : shortcut, childrenScope ? kidsProductTypes(draftSelection) : selectedSubcategoryLabels(draftSelection))).map((group) => ({
         id: group.id,
         label: t(group.id === "shoes" ? "search.cat_kepuce" : "search.cat_veshje"),
         options: group.options,
       })),
-    [genderTab, shortcut, draftSelection, childrenScope, t],
+    [genderTab, shortcut, draftSelection, childrenScope, equipmentScope, t],
   );
 
   const clearDraft = () => {
@@ -421,6 +423,7 @@ export function ExploreFiltersSheet({
         open={showCategories}
         onOpenChange={categoryNavigation.handleOpenChange}
         value={draftSelection}
+        initialNodeKey={equipmentScope ? "outdoor" : undefined}
         onApply={setDraftSelection}
         gender={genderTab ?? "Femra"}
         zIndex={100001}

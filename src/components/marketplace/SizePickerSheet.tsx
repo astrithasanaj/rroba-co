@@ -157,6 +157,7 @@ export function resolveSizeKind(
   gender: string,
   sub: string,
 ): SizeKind {
+  if (categoryLabel === "Outdoor & sport") return "none";
   const isKidsCat = categoryLabel === "Fëmijë & bebe";
   const s = (sub || "").toLowerCase();
 

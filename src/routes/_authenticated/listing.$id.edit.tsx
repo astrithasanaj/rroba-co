@@ -1,3 +1,4 @@
+import { SPORTS_EQUIPMENT_TYPES } from "@/lib/category-taxonomy";
 import { ClientOnly } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { PhotoStrip } from "@/components/marketplace/create-listing/PhotoStrip";
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { SellBrandPicker } from "@/components/marketplace/SellBrandPicker";
 import { useTranslation } from "@/i18n";
+import { tCategory } from "@/i18n/tCategory";
 import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
 import { compressImage, PRODUCT_IMAGE_OPTIONS } from "@/utils/compressImage";
 
@@ -75,7 +77,7 @@ const CATEGORIES: Category[] = [
   { id: "Çanta", label: "Çanta", genderMode: "adult" },
   { id: "Aksesorë", label: "Aksesorë", genderMode: "adult" },
   { id: "Fëmijë & bebe", label: "Fëmijë & bebe", genderMode: "kids" },
-  { id: "Outdoor & sport", label: "Outdoor & sport", genderMode: false },
+  { id: "Outdoor & sport", label: "Sport & pajisje", genderMode: false },
   { id: "Art & dizajn", label: "Art & dizajn", genderMode: false },
   { id: "Elektronikë & zë", label: "Elektronikë & zë", genderMode: false },
   { id: "Interier & mobilie", label: "Interier & mobilie", genderMode: false },
@@ -101,6 +103,7 @@ function getSubcategories(category: string, gender: string): string[] {
           "Shorte",
           "Kostume banje",
           "Pizhame",
+          "Veshje sportive",
         ];
       if (gender === "Meshkuj")
         return [
@@ -114,8 +117,9 @@ function getSubcategories(category: string, gender: string): string[] {
           "Shorte",
           "Kostume banje",
           "Pizhame",
+          "Veshje sportive",
         ];
-      return ["Bluza", "T-shirt", "Pantallona", "Xhaketa", "Triko", "Shorte", "Pizhame"];
+      return ["Bluza", "T-shirt", "Pantallona", "Xhaketa", "Triko", "Shorte", "Pizhame", "Veshje sportive"];
     case "Këpucë":
       if (gender === "Femra")
         return ["Të përditshme", "Sportet", "Me taka", "Sandale", "Çizme", "Të tjera"];
@@ -129,15 +133,7 @@ function getSubcategories(category: string, gender: string): string[] {
     case "Fëmijë & bebe":
       return ["Veshje", "Këpucë", "Lodra", "Karrocë", "Aksesorë bebeje", "Të tjera"];
     case "Outdoor & sport":
-      return [
-        "Veshje sportive",
-        "Këpucë sportive",
-        "Bicikletë",
-        "Kampim",
-        "Ski & dëborë",
-        "Fitness",
-        "Të tjera",
-      ];
+      return [...SPORTS_EQUIPMENT_TYPES];
     case "Art & dizajn":
       return ["Pikturë", "Print & poster", "Fotografi", "Skulpturë", "Dekor", "Të tjera"];
     case "Elektronikë & zë":
@@ -427,7 +423,7 @@ function EditListingPage() {
     );
   }
 
-  const fullCategoryLabel = [catCategory, catGender, catSub].filter(Boolean).join(" / ");
+  const fullCategoryLabel = [catCategory === "Outdoor & sport" ? tCategory(catCategory, t) : catCategory, catGender, catSub].filter(Boolean).join(" / ");
   const priceInvalid = price !== "" && !Number.isFinite(Number(price.replace(",", ".")));
 
   return (
@@ -840,7 +836,7 @@ function EditListingPage() {
                       className={`min-h-[52px] rounded-2xl px-3 py-4 text-[13px] font-bold transition active:scale-[0.98] ${FOCUS_CLASS}`}
                       style={{ background: CARD, color: INK, border: `1px solid ${DIVIDER}` }}
                     >
-                      {c.label}
+                      {c.id === "Outdoor & sport" ? tCategory(c.label, t) : c.label}
                     </button>
                   ))}
                 </div>

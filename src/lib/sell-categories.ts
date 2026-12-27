@@ -1,3 +1,5 @@
+import { SPORTS_EQUIPMENT_TYPES } from "./category-taxonomy";
+
 // Existing /sell publication subcategories; moved unchanged, not a new taxonomy.
 export function getSellSubcategories(category: string, gender: string): string[] {
   switch (category) {
@@ -16,6 +18,7 @@ export function getSellSubcategories(category: string, gender: string): string[]
           "Shorte",
           "Kostume banje",
           "Pizhame",
+          "Veshje sportive",
         ];
       if (gender === "Meshkuj")
         return [
@@ -29,8 +32,9 @@ export function getSellSubcategories(category: string, gender: string): string[]
           "Shorte",
           "Kostume banje",
           "Pizhame",
+          "Veshje sportive",
         ];
-      return ["Bluza", "T-shirt", "Pantallona", "Xhaketa", "Triko", "Shorte", "Pizhame"];
+      return ["Bluza", "T-shirt", "Pantallona", "Xhaketa", "Triko", "Shorte", "Pizhame", "Veshje sportive"];
     case "Këpucë":
       if (gender === "Femra")
         return ["Të përditshme", "Sportet", "Me taka", "Sandale", "Çizme", "Të tjera"];
@@ -44,15 +48,7 @@ export function getSellSubcategories(category: string, gender: string): string[]
     case "Fëmijë & bebe":
       return ["Veshje", "Këpucë", "Lodra", "Karrocë", "Aksesorë bebeje", "Të tjera"];
     case "Outdoor & sport":
-      return [
-        "Veshje sportive",
-        "Këpucë sportive",
-        "Bicikletë",
-        "Kampim",
-        "Ski & dëborë",
-        "Fitness",
-        "Të tjera",
-      ];
+      return [...SPORTS_EQUIPMENT_TYPES];
     case "Art & dizajn":
       return ["Pikturë", "Print & poster", "Fotografi", "Skulpturë", "Dekor", "Të tjera"];
     case "Elektronikë & zë":

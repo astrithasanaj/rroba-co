@@ -90,7 +90,7 @@ export const HOME_CATEGORIES = [
   },
   {
     key: "outdoor",
-    label: "Outdoor & sport",
+    label: "Sport & pajisje",
     Icon: Mountain,
     boxColor: "var(--brand-rose-soft)",
     iconColor: "var(--brand-rose)",

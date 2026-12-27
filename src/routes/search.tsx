@@ -27,6 +27,7 @@ const CAT_LABEL_TO_KEY: Record<string, string> = {
   "Fëmijë & bebe": "categories.femije",
   "Interier & mobilie": "categories.interior",
   "Outdoor & sport": "categories.outdoor",
+  "Sport & pajisje": "categories.outdoor",
   "Art & dizajn": "categories.art",
   "Elektronikë & zë": "categories.elektronik",
   "Hobi": "categories.hobi",
@@ -236,6 +237,7 @@ function SearchPage() {
   const search = Route.useSearch();
   const isResultsScreen = useRouterState({ select: s => Boolean(s.location.state.__rrobaSearchResults) });
   const { q: initialQ, category: initialCategory, section } = search;
+  const equipmentOnly = (search.cats?.length === 1 && search.cats[0] === "outdoor") || search.category === "Outdoor & sport";
   const [q, setQ] = useState(initialQ ?? "");
   const [focused, setFocused] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -247,12 +249,12 @@ function SearchPage() {
     (patch: Partial<Search>, replace = true) => {
       navigateSearch({
         to: ".",
-        search: (prev) => tidySearch({ ...prev, ...patch }),
+        search: (prev) => tidySearch({ ...prev, ...patch, ...(equipmentOnly && replace ? { cats: ["outdoor"], g: undefined, gender: undefined, sc: undefined, category: undefined, size: undefined, sizes: undefined } : {}) }),
         replace,
         resetScroll: false,
       });
     },
-    [navigateSearch],
+    [navigateSearch, equipmentOnly],
   );
 
   const brandsId = (search.brands ?? []).join("\u0001");
@@ -276,7 +278,7 @@ function SearchPage() {
     return sel;
   }, [catsId, subsId, initialCategory]);
 
-  const inferredGender: GenderTab | null = search.g
+  const inferredGender: GenderTab | null = equipmentOnly ? null : search.g
     ?? (search.sc && ["vajza", "djem", "bebe"].includes(search.sc)
       ? "Fëmijë"
       : search.cats?.includes("femije")
@@ -302,8 +304,8 @@ function SearchPage() {
   const dbCategories = useMemo(() => selectedDbCategories(catSelection), [catSelection]);
   const subLabels = useMemo(() => selectedSubcategoryLabels(catSelection), [catSelection]);
   const sizeGroups = useMemo(
-    () => sizeGroupsFor(genderTab, shortcut, subLabels),
-    [genderTab, shortcut, subLabels],
+    () => equipmentOnly ? [] : sizeGroupsFor(genderTab, shortcut, subLabels),
+    [genderTab, shortcut, subLabels, equipmentOnly],
   );
 
   const [recent, setRecent] = useState<string[]>(() => loadRecent());
@@ -348,7 +350,7 @@ function SearchPage() {
   const showLanding = !hasQuery && !section && !hasCategoryContext && brands.length === 0 && !hasOtherFilters;
   const isFashionMain = selectedMainKey === "mode" || selectedMainKey === "femije";
   const isFashionBrowse = !showLanding && !hasQuery && !shortcut && isFashionMain && catSelection.subcategories.size === 0;
-  const isCategoryView = !showLanding && !hasQuery && !isFashionBrowse && (!!shortcut || !!selectedMainNode || catSelection.subcategories.size > 0);
+  const isCategoryView = !showLanding && (!hasQuery || equipmentOnly) && !isFashionBrowse && (!!shortcut || !!selectedMainNode || catSelection.subcategories.size > 0);
   const showSearchField = !isCategoryView || categorySearchOpen || hasQuery;
   const pageTitle = isCategoryView
     ? shortcut
@@ -359,6 +361,10 @@ function SearchPage() {
     : t("search.title");
 
   const subcategoryOptions = useMemo(() => {
+    if (shortcut?.id === "sport") return [
+      { key: "mode::Veshje sportive", label: "Veshje sportive" },
+      { key: "mode::Sportet", label: "Këpucë sportive" },
+    ];
     if (shortcut?.id === "tjera") {
       return OTHER_NODES.map((node) => ({ key: `cat:${node.key}`, label: node.label }));
     }
@@ -448,7 +454,7 @@ function SearchPage() {
       q: debouncedQ,
       brands: values.brands,
       categories: nextCategories,
-      subcategories: selectedSubs,
+      subcategories: selectedSubs.length ? selectedSubs : shortcut?.id === "sport" ? ["Veshje sportive", "Sportet"] : selectedSubs,
       subcategoryTitleFallback: true,
       condition: values.condition,
       city: values.city,
@@ -462,8 +468,16 @@ function SearchPage() {
     };
     if (shortcut?.genders) input.genders = shortcut.genders;
     if (shortcut?.babyOnly) input.babyOnly = true;
+    if (equipmentOnly) {
+      input.categories = ["Outdoor & sport"];
+      input.equipmentOnly = true;
+      input.gender = undefined;
+      input.genderTab = null;
+      input.sizes = [];
+      input.size = undefined;
+    }
     return input;
-  }, [debouncedQ, shortcut, genderTab]);
+  }, [debouncedQ, shortcut, genderTab, equipmentOnly]);
   const filterInput = useMemo(() => makeFilterInput(filterValues, catSelection), [makeFilterInput, filterValues, catSelection]);
   const brandIndexQuery = useQuery(brandIndexQueryOptions);
   const brandIndex = brandIndexQuery.data ?? NO_BRANDS;
@@ -840,7 +854,7 @@ function SearchPage() {
 
       <BrandPickerSheet open={showBrandPicker} onOpenChange={setShowBrandPicker} brands={brandIndex} value={brands} onApply={applyBrands} countKey={filterInput} countResults={(draft) => countListings({ ...filterInput, brands: draft, brandIndex })} />
       <SizeFilterSheet open={showSizePicker} onOpenChange={setShowSizePicker} groups={sizeGroups.map((group) => ({ id: group.id, label: t(group.id === "shoes" ? "search.cat_kepuce" : "search.cat_veshje"), options: group.options }))} value={sizes} onApply={applySizes} countKey={filterInput} countResults={(draft) => countListings({ ...filterInput, sizes: draft, brandIndex })} />
-      <ExploreFiltersSheet open={showFilters} onOpenChange={setShowFilters} values={filterValues} selection={catSelection} baseSelection={catSelection} browsingSummary={categorySummary} genderTab={genderTab} shortcut={shortcut} brandIndex={brandIndex} makeFilterInput={makeFilterInput} countResults={(input) => countListings({ ...input, brandIndex })} onApply={applyExploreFilters} />
+      <ExploreFiltersSheet open={showFilters} onOpenChange={setShowFilters} values={filterValues} selection={catSelection} baseSelection={catSelection} equipmentScope={!!equipmentOnly} browsingSummary={categorySummary} genderTab={genderTab} shortcut={shortcut} brandIndex={brandIndex} makeFilterInput={makeFilterInput} countResults={(input) => countListings({ ...input, brandIndex })} onApply={applyExploreFilters} />
     </MobileShell>
   );
 }

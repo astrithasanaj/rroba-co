@@ -11,7 +11,7 @@ import {
   type SellSelection,
 } from "@/lib/sell-categories";
 import mode from "@/assets/cat-mode.jpg";
-import outdoor from "@/assets/cat-outdoor.jpg";
+import outdoor from "@/assets/sports-bicycle.jpg.asset.json";
 import interior from "@/assets/cat-interior.jpg";
 import kids from "@/assets/cat-femije.jpg";
 import art from "@/assets/cat-art.jpg";
@@ -19,7 +19,7 @@ import electronics from "@/assets/cat-elektronik.jpg";
 import hobby from "@/assets/cat-hobi.jpg";
 const PHOTOS: Record<string, string> = {
   mode,
-  outdoor,
+  outdoor: outdoor.url,
   interior,
   femije: kids,
   art,

@@ -7,6 +7,7 @@ const LABEL_TO_KEY: Record<string, string> = {
   "Fëmijë": "categories.femije",
   "Interier & mobilie": "categories.interior",
   "Outdoor & sport": "categories.outdoor",
+  "Sport & pajisje": "categories.outdoor",
   "Art & dizajn": "categories.art",
   "Elektronikë & zë": "categories.elektronik",
   "Hobi": "categories.hobi",

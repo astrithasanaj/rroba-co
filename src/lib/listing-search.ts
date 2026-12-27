@@ -5,7 +5,7 @@ import { canonicalBrand, brandSearchTerms, brandMatchKey, BRAND_CATALOG } from "
 
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CATEGORY_TAXONOMY, GENDER_SPECIFIC_CATEGORIES } from "@/lib/category-taxonomy";
+import { CATEGORY_TAXONOMY, GENDER_SPECIFIC_CATEGORIES, SPORTS_EQUIPMENT_CATEGORY, SPORTS_EQUIPMENT_TYPES } from "@/lib/category-taxonomy";
 
 /* ------------------------------------------------------------------ */
 /* Brand normalization                                                 */
@@ -358,6 +358,7 @@ export type ListingFilterInput = {
   subcategories?: string[];
   /** Search also accepts the product type in the title, for listings saved before subcategories. */
   subcategoryTitleFallback?: boolean;
+  equipmentOnly?: boolean;
   size?: string;
   /** Several sizes are alternatives (38 OR 39). */
   sizes?: string[];
@@ -391,6 +392,14 @@ export function applyListingFilters<T>(query: T, f: ListingFilterInput): T {
   const brands = brandClauses(f.brands ?? [], f.brandIndex);
   if (brands.length > 0) q = q.or(brands.join(","));
   if (f.categories && f.categories.length > 0) q = q.in("category", f.categories);
+  // Exclude legacy apparel only within the equipment category; mixed-category
+  // discovery keeps every existing clothing/footwear path unchanged.
+  if (f.equipmentOnly || f.categories?.includes(SPORTS_EQUIPMENT_CATEGORY)) {
+    const equipment = `or(subcategory.is.null,subcategory.in.(${quoteList(SPORTS_EQUIPMENT_TYPES)}))`;
+    const apparelTerms = ["veshje", "këpuc", "kepuc", "xhaketa", "tracksuit", "t-shirt", "shorte", "leggings", "legins", "running shoes", "football boots", "sports jacket", "training clothing", "sports shorts"];
+    const excludes = apparelTerms.map(term => `title.not.ilike.${quote(`%${term}%`)}`).join(",");
+    q = q.or(`category.neq.${quote(SPORTS_EQUIPMENT_CATEGORY)},and(${equipment},${excludes})`);
+  }
   if (f.subcategories && f.subcategories.length > 0) {
     if (f.subcategoryTitleFallback) {
       q = q.or(

@@ -28,6 +28,9 @@ export function isGenderSpecificCategory(category: string | null | undefined): b
   return !!category && GENDER_SPECIFIC_CATEGORIES.includes(category);
 }
 
+export const SPORTS_EQUIPMENT_CATEGORY = "Outdoor & sport";
+export const SPORTS_EQUIPMENT_TYPES = ["Bicikletë", "Kampim", "Ski & dëborë", "Fitness", "Të tjera"];
+
 export const CATEGORY_TAXONOMY: CategoryNode[] = [
   {
     key: "mode",
@@ -38,7 +41,7 @@ export const CATEGORY_TAXONOMY: CategoryNode[] = [
         label: "Veshje",
         children: [
           "Bluza", "Fustane", "T-shirt", "Këmisha", "Pantallona", "Funde",
-          "Xhaketa", "Pallto", "Triko", "Shorte", "Kostume banje", "Pizhame", "Të tjera",
+          "Xhaketa", "Pallto", "Triko", "Shorte", "Kostume banje", "Pizhame", "Veshje sportive", "Të tjera",
         ],
       },
       {
@@ -96,17 +99,9 @@ export const CATEGORY_TAXONOMY: CategoryNode[] = [
   },
   {
     key: "outdoor",
-    label: "Outdoor & sport",
+    label: "Sport & pajisje",
     categories: ["Outdoor & sport"],
-    groups: [
-      { label: "Veshje sportive" },
-      { label: "Këpucë sportive" },
-      { label: "Bicikletë" },
-      { label: "Kampim" },
-      { label: "Ski & dëborë" },
-      { label: "Fitness" },
-      { label: "Të tjera" },
-    ],
+    groups: SPORTS_EQUIPMENT_TYPES.map((label) => ({ label })),
   },
   {
     key: "art",

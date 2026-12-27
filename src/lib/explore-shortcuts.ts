@@ -72,8 +72,8 @@ export const SHORTCUTS: Record<ShortcutId, Shortcut> = {
   sport: {
     id: "sport",
     labelKey: "search.cat_sport",
-    categories: CATEGORY_TAXONOMY.find((n) => n.key === SPORT_KEY)?.categories ?? [],
-    node: SPORT_KEY,
+    categories: ["Veshje", "Këpucë"],
+    node: FASHION_KEY,
   },
   tjera: {
     id: "tjera",
@@ -136,6 +136,10 @@ export function refineOptions(shortcut: Shortcut, selectedNodeKeys: string[]): R
       : node.groups.map((g) => g.label);
     return labels.map((label) => ({ key: `${node.key}::${label}`, label, kind: "subcategory" }));
   };
+  if (shortcut.id === "sport") return [
+    { key: "mode::Veshje sportive", label: "Veshje sportive", kind: "subcategory" },
+    { key: "mode::Sportet", label: "Këpucë sportive", kind: "subcategory" },
+  ];
   if (shortcut.node) {
     const node = CATEGORY_TAXONOMY.find((n) => n.key === shortcut.node);
     return node ? leaves(node, shortcut.group) : [];
@@ -151,7 +155,7 @@ export function refineOptions(shortcut: Shortcut, selectedNodeKeys: string[]): R
 export type SizeGroup = { id: "clothing" | "shoes"; options: string[] };
 
 const CLOTHING_TYPES = new Set(["Veshje", "Veshje sportive"]);
-const SHOE_TYPES = new Set(["Këpucë", "Këpucë sportive"]);
+const SHOE_TYPES = new Set(["Këpucë", "Këpucë sportive", "Sportet"]);
 
 /**
  * Size systems that make sense for what is selected. Clothing and shoe sizes

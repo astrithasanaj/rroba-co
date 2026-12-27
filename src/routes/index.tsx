@@ -10,7 +10,7 @@ import { stableOrganicSnapshot } from "@/lib/recommendation-ranking";
 
 import { Bell, ChevronRight, UserPlus } from "lucide-react";
 import catMode from "@/assets/cat-mode.jpg";
-import catOutdoor from "@/assets/cat-outdoor.jpg";
+import catOutdoor from "@/assets/sports-bicycle.jpg.asset.json";
 import catInterior from "@/assets/cat-interior.jpg";
 import catFemije from "@/assets/cat-femije.jpg";
 import catArt from "@/assets/cat-art.jpg";
@@ -42,7 +42,7 @@ const WINE = "var(--home-wine)";
 
 const CATEGORY_IMAGES: Record<string, string> = {
   mode: catMode,
-  outdoor: catOutdoor,
+  outdoor: catOutdoor.url,
   interior: catInterior,
   femije: catFemije,
   art: catArt,

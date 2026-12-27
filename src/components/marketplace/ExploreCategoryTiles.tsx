@@ -5,7 +5,7 @@ import { HOME_CATEGORIES } from "@/lib/categories";
 import { SHORTCUTS, shortcutsForTab, type ShortcutId } from "@/lib/explore-shortcuts";
 import type { GenderTab } from "@/lib/listing-search";
 import catMode from "@/assets/cat-mode.jpg";
-import catOutdoor from "@/assets/cat-outdoor.jpg";
+import catOutdoor from "@/assets/sports-bicycle.jpg.asset.json";
 import catInterior from "@/assets/cat-interior.jpg";
 import catFemije from "@/assets/cat-femije.jpg";
 import catArt from "@/assets/cat-art.jpg";
@@ -34,7 +34,7 @@ const FOCUS =
 
 export const EXPLORE_MAIN_IMAGES: Record<string, string> = {
   mode: catMode,
-  outdoor: catOutdoor,
+  outdoor: catOutdoor.url,
   interior: catInterior,
   femije: catFemije,
   art: catArt,
