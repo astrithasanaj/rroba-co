@@ -43,6 +43,13 @@
       "when": 1798294151333,
       "tag": "0005_marketplace_listing_availability",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798376236736,
+      "tag": "0006_drop_stale_listings_sold_notify_trigger",
+      "breakpoints": true
     }
   ]
 }

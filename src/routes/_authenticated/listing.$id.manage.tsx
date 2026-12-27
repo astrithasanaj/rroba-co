@@ -22,6 +22,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Input } from "@/components/ui/input";
 import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
 import { ReviewsSheet } from "@/components/marketplace/ReviewsSheet";
+import { useQueryClient } from "@tanstack/react-query";
+import { applyListingPriceToCache, parseListingPrice } from "@/lib/listing-price";
+import { useTranslation } from "@/i18n";
 
 export const Route = createFileRoute("/_authenticated/listing/$id/manage")({
   component: () => (<SwipeBackWrapper><ManageListingPage /></SwipeBackWrapper>),
@@ -38,6 +41,8 @@ function ManageListingPage() {
   const { id } = useParams({ from: "/_authenticated/listing/$id/manage" });
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const [listing, setListing] = useState<ListingView | null>(null);
   const [loading, setLoading] = useState(true);
   const [likeCount, setLikeCount] = useState(0);
@@ -86,24 +91,33 @@ function ManageListingPage() {
   }, [id]);
 
   const savePrice = async () => {
-    const v = parseFloat(newPrice);
-    if (!Number.isFinite(v) || v < 0) {
+    if (savingPrice) return;
+    const v = parseListingPrice(newPrice);
+    if (v === null) {
       toast.error("Çmim i pavlefshëm");
       return;
     }
     setSavingPrice(true);
-    const { error } = await supabase
+    // Only the price is sent; the database confirms the owner's row was changed.
+    const { data: saved, error } = await supabase
       .from("listings")
-      .update({ price: v, updated_at: new Date().toISOString() })
-      .eq("id", id);
+      .update({ price: v })
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .select("id, price")
+      .maybeSingle();
     setSavingPrice(false);
-    if (error) {
-      toast.error(error.message);
+    if (error || !saved) {
+      if (error) console.error("Price update failed", error.code);
+      toast.error(t("common.something_went_wrong"));
       return;
     }
+    const confirmed = Number(saved.price);
+    setListing((current) => (current ? { ...current, price: confirmed } : current));
+    setNewPrice(String(confirmed));
+    applyListingPriceToCache(queryClient, id, confirmed);
     toast.success("Çmimi u përditësua");
     setPriceOpen(false);
-    load();
   };
 
   const toggleSold = async () => {
@@ -306,7 +320,10 @@ function ManageListingPage() {
                 {listing.price} €
               </p>
               <button
-                onClick={() => setPriceOpen(true)}
+                onClick={() => {
+                  setNewPrice(String(listing.price));
+                  setPriceOpen(true);
+                }}
                 className="mt-0.5 self-start text-sm font-medium underline underline-offset-2"
                 style={{ color: INK }}
               >
