@@ -464,10 +464,10 @@ function EditListingPage() {
               return (
                 <div
                   key={i}
-                  className="relative h-[100px] w-[100px] shrink-0 overflow-hidden rounded-xl"
+                  className="relative h-[125px] w-[100px] shrink-0 overflow-hidden rounded-xl"
                   style={{ background: CARD, border: `1px solid ${DIVIDER}` }}
                 >
-                  {src && <img src={src} alt="" className="h-full w-full object-cover" />}
+                  {src && <img src={src} alt="" className="h-full w-full bg-background object-contain object-center" />}
                   <button
                     type="button"
                     onClick={() => removePhoto(i)}

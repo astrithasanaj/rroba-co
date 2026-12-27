@@ -328,10 +328,10 @@ function AdminPromotions() {
                 <div className="flex gap-3">
                   <div
                     className="overflow-hidden"
-                    style={{ width: 64, height: 64, borderRadius: 10, backgroundColor: DIVIDER, flexShrink: 0 }}
+                    style={{ width: 64, height: 80, borderRadius: 10, backgroundColor: DIVIDER, flexShrink: 0 }}
                   >
                     {r.listing_cover && (
-                      <img src={r.listing_cover} alt="" className="h-full w-full object-cover" />
+                      <img src={r.listing_cover} alt="" className="h-full w-full bg-background object-contain object-center" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

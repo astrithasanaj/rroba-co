@@ -206,7 +206,7 @@ function BuyPage() {
               <img
                 src={listing.coverUrl}
                 alt={listing.title}
-                className="h-[60px] w-[60px] rounded-xl object-cover shrink-0"
+                className="h-[75px] w-[60px] rounded-xl bg-background object-contain object-center shrink-0"
               />
             )}
             <div className="min-w-0 flex-1">
