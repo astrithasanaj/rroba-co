@@ -5,7 +5,7 @@
 - [x] Apply the approved scoped messaging permission correction.
 - [x] Verify two-account messaging, security, phone sizes/languages, tests/typecheck/build, and deliver evidence.
 - [ ] Verify physical iPhone/TestFlight keyboard behavior; waits on device access.
-- [ ] Separate purchase-confirmation message acknowledgement issue remains outside scope; waits on the user’s scope choice.
+- [x] Document the separate purchase-confirmation acknowledgement issue; user confirmed it stays outside this task.
 
 - [x] Audit notification duplicates/lifecycle and prepare aggregate cleanup SQL, unread impact and recovery proposal.
 - [x] Apply approved social-notification lifecycle, archive/delete the 29 targeted records, enforce uniqueness and daily retention.
