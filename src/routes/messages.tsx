@@ -1,14 +1,15 @@
-import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Loader2, ArrowUp, MessageCircle, Search as SearchIcon, Trash2, Inbox, X } from "lucide-react";
 import { MobileShell } from "@/components/marketplace/MobileShell";
 import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/hooks/useCurrentUser";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { signPaths } from "@/lib/listings";
 import { toast } from "sonner";
 import { useTranslation } from "@/i18n";
 import { useChatViewport } from "@/hooks/useChatViewport";
+import { draftAfterAcknowledgement, mergeChatMessages, pendingChatMessage, persistChatMessage, type PendingChatMessage } from "@/lib/chat-messages";
 import "@/components/marketplace/messages.css";
 
 // Design tokens (from src/styles.css)
@@ -67,15 +68,14 @@ type ThreadView = {
 function MessagesPage() {
   const { thread, view, tab } = useSearch({ from: "/messages" });
   const navigate = useNavigate({ from: "/messages" });
-  const [me, setMe] = useState<string | null>(null);
+  const { user, loading: authLoading } = useCurrentUser();
+  const hydrated = useHydrated();
+  const me = hydrated ? user?.id ?? null : null;
   const { t } = useTranslation();
 
   useEffect(() => {
-    getCurrentUser().then((user) => {
-      if (!user) navigate({ to: "/auth" });
-      else setMe(user!.id);
-    });
-  }, [navigate]);
+    if (!authLoading && !user) navigate({ to: "/auth" });
+  }, [navigate, authLoading, user]);
 
   if (!me) {
     return (
@@ -93,7 +93,7 @@ function MessagesPage() {
     );
   }
 
-  if (thread) return <Thread key={thread} id={thread} me={me} />;
+  if (thread) return <Thread key={`${me}:${thread}`} id={thread} me={me} />;
   if (view === "archive") return <ConversationList me={me} mode="archive" tab={tab} />;
   if (view === "new") return <NewMessage me={me} />;
   return <ConversationList me={me} mode="inbox" tab={tab} />;
@@ -149,6 +149,7 @@ async function fetchThreads(me: string): Promise<ThreadView[]> {
     supabase.from("listings").select("id,title,image_paths,price").in("id", listingIds),
     supabase.from("messages").select("conversation_id,content,created_at,sender_id").in("conversation_id", rows.map((r) => r.id)).order("created_at", { ascending: false }),
   ]);
+  if (lastMsgs.error) throw lastMsgs.error;
   const profMap = new Map((profs.data ?? []).map((p) => [p.id, p]));
   const listingMap = new Map((listings.data ?? []).map((l) => [l.id, l]));
   const lastMap = new Map<string, { content: string; created_at: string; sender_id: string }>();
@@ -158,7 +159,8 @@ async function fetchThreads(me: string): Promise<ThreadView[]> {
   const allCovers = (listings.data ?? []).flatMap((l) => l.image_paths?.[0] ? [l.image_paths[0]] : []);
   const urls = await signPaths(allCovers, { thumbnail: true });
 
-  return rows.map((r) => {
+  // Opening a product chat alone must not create an empty recipient inbox row.
+  return rows.filter((r) => lastMap.has(r.id)).map((r) => {
     const isBuyer = r.buyer_id === me;
     const otherId = isBuyer ? r.seller_id : r.buyer_id;
     const prof = profMap.get(otherId);
@@ -726,6 +728,7 @@ type MessageRow = { id: string; sender_id: string; content: string; created_at: 
 
 function Thread({ id, me }: { id: string; me: string }) {
   const { t, locale } = useTranslation();
+  const queryClient = useQueryClient();
   const [info, setInfo] = useState<{
     otherName: string; otherAvatar: string; listingId: string; listingTitle: string; listingPrice: number | null; listingCover: string; isBuyer: boolean;
   } | null>(null);
@@ -742,13 +745,17 @@ function Thread({ id, me }: { id: string; me: string }) {
   const didInitialScroll = useRef(false);
   const nearBottomRef = useRef(true);
   const lastOwnSendRef = useRef(0);
+  const sendLock = useRef(false);
+  const pendingRef = useRef<PendingChatMessage | null>(null);
 
   useEffect(() => {
     let active = true;
+    let isBuyerCurrent: boolean | null = null;
     const load = async () => {
       const { data: conv, error: convErr } = await supabase.from("conversations").select("*").eq("id", id).maybeSingle();
       if (convErr || !conv) { if (active) { setLoading(false); setLoadError(!conv); } return; }
       const isBuyer = conv.buyer_id === me;
+      isBuyerCurrent = isBuyer;
       const otherId = isBuyer ? conv.seller_id : conv.buyer_id;
       const [prof, listing, msgRes] = await Promise.all([
         supabase.from("public_profiles").select("name,avatar_url").eq("id", otherId).maybeSingle(),
@@ -767,17 +774,18 @@ function Thread({ id, me }: { id: string; me: string }) {
         listingCover: urls[cover] || "",
         isBuyer,
       });
+      if (msgRes.error) { setLoadError(true); setLoading(false); return; }
+      setLoadError(false);
       const loaded = (msgRes.data ?? []) as MessageRow[];
-      setMsgs(loaded);
-      if (loaded.length === 0 && isBuyer) {
-        setInput(t("messages.prefill_greeting"));
-      }
+      setMsgs((prev) => mergeChatMessages(prev, loaded));
       setLoading(false);
 
       const readPatch = isBuyer
         ? { last_read_buyer_at: new Date().toISOString() }
         : { last_read_seller_at: new Date().toISOString() };
-      supabase.from("conversations").update(readPatch).eq("id", id);
+      supabase.from("conversations").update(readPatch).eq("id", id).then(() => {
+        queryClient.invalidateQueries({ queryKey: ["messages-threads", me] });
+      });
       supabase
         .from("messages")
         .update({ read: true })
@@ -790,13 +798,20 @@ function Thread({ id, me }: { id: string; me: string }) {
     const ch = supabase
       .channel(`thread-${id}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${id}` },
-        (payload) => setMsgs((prev) => {
+        (payload) => {
           const next = payload.new as MessageRow;
-          if (prev.some((m) => m.id === next.id)) return prev;
-          return [...prev, next];
-        }))
-      .subscribe();
-    return () => { active = false; supabase.removeChannel(ch); };
+          setMsgs((prev) => mergeChatMessages(prev, [next]));
+          if (next.sender_id !== me) {
+            supabase.from("messages").update({ read: true }).eq("id", next.id).neq("sender_id", me).then(() => {});
+            if (isBuyerCurrent !== null) supabase.from("conversations").update(isBuyerCurrent ? { last_read_buyer_at: next.created_at } : { last_read_seller_at: next.created_at }).eq("id", id).then(() => {});
+          }
+          queryClient.invalidateQueries({ queryKey: ["messages-threads", me] });
+        })
+      .subscribe((status) => { if (status === "SUBSCRIBED") load(); });
+    const reconnect = () => { if (document.visibilityState === "visible") load(); };
+    window.addEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => { active = false; window.removeEventListener("online", reconnect); document.removeEventListener("visibilitychange", reconnect); supabase.removeChannel(ch); };
   }, [id, me]);
 
   // Track scroll position to avoid forcing users to bottom while reading history
@@ -835,24 +850,35 @@ function Thread({ id, me }: { id: string; me: string }) {
     const el = composerRef.current;
     if (!el) return;
     el.style.height = "0px";
-    el.style.height = `${Math.min(116, Math.max(46, el.scrollHeight))}px`;
+    el.style.height = `${Math.min(127, Math.max(46, el.scrollHeight))}px`;
   }, [input]);
 
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    const text = input.trim();
-    if (!text || sending) return;
+    const draft = input;
+    const pending = pendingChatMessage(pendingRef.current, draft, id, me, () => crypto.randomUUID());
+    if (!pending || sendLock.current || loading || loadError || !info) return;
+    sendLock.current = true;
+    pendingRef.current = pending;
     setSending(true);
-    setInput("");
-    lastOwnSendRef.current = Date.now();
-    const { error } = await supabase.from("messages").insert({ conversation_id: id, sender_id: me, content: text });
-    if (error) {
-      // Restore user's text so they don't lose their message
-      setInput(text);
+    try {
+      const saved = await persistChatMessage({
+        insert: (message) => supabase.from("messages").insert(message).select("id,sender_id,content,created_at").single(),
+        find: (messageId) => supabase.from("messages").select("id,sender_id,content,created_at").eq("id", messageId).eq("conversation_id", id).maybeSingle(),
+      }, pending);
+      lastOwnSendRef.current = Date.now();
+      setMsgs((prev) => mergeChatMessages(prev, [saved]));
+      setInput((current) => draftAfterAcknowledgement(current, draft));
+      pendingRef.current = null;
+      queryClient.invalidateQueries({ queryKey: ["messages-threads", me] });
+    } catch (error) {
+      console.warn("Chat send failed", { code: typeof error === "object" && error && "code" in error ? error.code : "network" });
       toast.error(t("messages.send_failed"));
+    } finally {
+      sendLock.current = false;
+      setSending(false);
     }
-    setSending(false);
   };
 
   return (
@@ -974,10 +1000,6 @@ function Thread({ id, me }: { id: string; me: string }) {
             <div role="alert" className="grid flex-1 place-items-center px-6 text-center text-sm" style={{ color: INK_SECONDARY }}>
               {t("messages.thread_not_found")}
             </div>
-          ) : msgs.length === 0 ? (
-            <div role="status" aria-live="polite" className="grid flex-1 place-items-center px-6 text-center text-sm" style={{ color: INK_SECONDARY }}>
-              {t("messages.start_conversation")}
-            </div>
           ) : (
             <div className="flex flex-col gap-2">
               {msgs.map((m, i) => {
@@ -1029,7 +1051,6 @@ function Thread({ id, me }: { id: string; me: string }) {
               placeholder={t("messages.write_placeholder")}
               aria-label={t("messages.write_aria")}
               enterKeyHint="send"
-              disabled={sending}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
@@ -1040,8 +1061,9 @@ function Thread({ id, me }: { id: string; me: string }) {
             />
             <button
               type="submit"
-              disabled={!input.trim() || sending}
+              disabled={!input.trim() || sending || loading || loadError || !info}
               aria-label={t("messages.send_aria")}
+              onPointerDown={(e) => { e.preventDefault(); composerRef.current?.focus({ preventScroll: true }); }}
               className={`messages-send ${FOCUS_RING}`}
             >
               {sending

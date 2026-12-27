@@ -1,0 +1,8 @@
+CREATE OR REPLACE FUNCTION public.messaging_participants_enabled(_buyer uuid, _seller uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$ SELECT (SELECT auth.uid()) IN (_buyer,_seller) AND _buyer<>_seller AND EXISTS(SELECT 1 FROM public.profiles WHERE id=_buyer AND NOT is_blocked) AND EXISTS(SELECT 1 FROM public.profiles WHERE id=_seller AND NOT is_blocked) $$;
+REVOKE ALL ON FUNCTION public.messaging_participants_enabled(uuid,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.messaging_participants_enabled(uuid,uuid) TO authenticated;
+ALTER POLICY "Buyer can create conversation" ON public.conversations TO authenticated WITH CHECK ((SELECT auth.uid())=buyer_id AND public.messaging_participants_enabled(buyer_id,seller_id) AND EXISTS(SELECT 1 FROM public.listings l WHERE l.id=listing_id AND l.user_id=seller_id));
+ALTER POLICY "Participants send messages" ON public.messages TO authenticated WITH CHECK ((SELECT auth.uid())=sender_id AND EXISTS(SELECT 1 FROM public.conversations c JOIN public.listings l ON l.id=c.listing_id AND l.user_id=c.seller_id WHERE c.id=conversation_id AND public.messaging_participants_enabled(c.buyer_id,c.seller_id)));
+REVOKE UPDATE ON public.messages FROM authenticated;
+GRANT UPDATE(read) ON public.messages TO authenticated;
+CREATE POLICY "Recipients mark messages read" ON public.messages FOR UPDATE TO authenticated USING (sender_id<>(SELECT auth.uid()) AND EXISTS(SELECT 1 FROM public.conversations c WHERE c.id=conversation_id AND (SELECT auth.uid()) IN(c.buyer_id,c.seller_id))) WITH CHECK (sender_id<>(SELECT auth.uid()) AND EXISTS(SELECT 1 FROM public.conversations c WHERE c.id=conversation_id AND (SELECT auth.uid()) IN(c.buyer_id,c.seller_id)));

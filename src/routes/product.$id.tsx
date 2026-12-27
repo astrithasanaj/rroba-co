@@ -155,13 +155,15 @@ function ProductDetail() {
       return;
     }
     // Find or create conversation
-    const { data: existing } = await supabase
+    const { data: existing, error: lookupError } = await supabase
       .from("conversations")
       .select("id")
       .eq("listing_id", listing.id)
       .eq("buyer_id", me)
+      .eq("seller_id", listing.user_id)
       .maybeSingle();
     if (!activeRef.current) return;
+    if (lookupError) { toast.error(t("common.something_went_wrong")); return; }
     let convId = existing?.id;
     if (!convId) {
       const { data: created, error } = await supabase
@@ -171,10 +173,14 @@ function ProductDetail() {
         .single();
       if (!activeRef.current) return;
       if (error) {
-        toast.error(error.message);
-        return;
+        // Another tap/session can win the existing product/buyer unique key.
+        const { data: raced } = await supabase.from("conversations").select("id")
+          .eq("listing_id", listing.id).eq("buyer_id", me).eq("seller_id", listing.user_id).maybeSingle();
+        if (!raced || !activeRef.current) { toast.error(t("common.something_went_wrong")); return; }
+        convId = raced.id;
+      } else {
+        convId = created.id;
       }
-      convId = created.id;
     }
     navigate({
       to: "/messages",

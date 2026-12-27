@@ -53,6 +53,7 @@ export function useUnreadMessages() {
     const channel = supabase
       .channel(`unread-${me}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, check)
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversations" }, check)
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

@@ -27,13 +27,13 @@
 .messages-bubble { max-width: 80%; padding: 10px 15px; font-size: 16px; font-weight: 400; line-height: 1.4; flex-shrink: 0; }
 .messages-composer { flex-shrink: 0; padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px); background: var(--background); border-top: 1px solid var(--brand-border); }
 .rroba-chat[data-keyboard="true"] .messages-composer { padding-bottom: 8px; }
-.messages-input-shell { display: flex; align-items: flex-end; min-height: 48px; border: 1px solid var(--brand-border); border-radius: 25px; background: var(--background); }
+.messages-input-shell { display: flex; align-items: flex-end; min-height: 48px; border: 1px solid #E4E4E7; border-radius: 24px; background: var(--background); }
 .messages-input-shell:focus-within { border-color: var(--primary); }
-.messages-text-input { display: block; flex: 1; width: 0; min-width: 0; min-height: 46px; max-height: 116px; padding: 11px 6px 11px 15px; resize: none; border: 0; background: transparent; color: var(--foreground); outline: none; overflow-y: auto; }
-.messages-text-input::placeholder { color: var(--brand-ink-secondary); }
+.messages-text-input { display: block; flex: 1; width: 0; min-width: 0; min-height: 46px; max-height: 127px; padding: 12px 6px 12px 16px; font-family: var(--font-sans); font-size: 16px; font-weight: 400; line-height: 21px; resize: none; border: 0; background: transparent; color: var(--foreground); outline: none; overflow-y: auto; }
+.messages-text-input::placeholder { color: #8A8A8A; }
 .messages-send { position: relative; isolation: isolate; display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin: 1px; border-radius: 50%; color: var(--primary-foreground); background: transparent; }
 .messages-send::before { content: ""; position: absolute; z-index: -1; inset: 4px; border-radius: 50%; background: var(--primary); }
-.messages-send:active:not(:disabled)::before { background: var(--brand-rose-ink); }
+.messages-send:active:not(:disabled)::before { background: #472238; }
 .messages-send:disabled { color: var(--muted-foreground); }
 .messages-send:disabled::before { background: var(--secondary); }
 .messages-send:disabled svg { color: var(--muted-foreground) !important; }

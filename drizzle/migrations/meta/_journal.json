@@ -71,6 +71,13 @@
       "when": 1798380163282,
       "tag": "0009_notification_live_unread_deadline",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798381443401,
+      "tag": "0010_chat_participant_send_and_read",
+      "breakpoints": true
     }
   ]
 }

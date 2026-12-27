@@ -1232,6 +1232,10 @@ export type Database = {
         Returns: boolean
       }
       is_username_available: { Args: { _username: string }; Returns: boolean }
+      messaging_participants_enabled: {
+        Args: { _buyer: string; _seller: string }
+        Returns: boolean
+      }
       move_to_dlq: {
         Args: {
           dlq_name: string
