@@ -1,3 +1,4 @@
+import { useSheetBack } from "./useSheetBack";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Star, BadgeCheck, User as UserIcon, ArrowLeft, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
@@ -108,6 +109,7 @@ export function ReviewsSheet({
   initialRateOpen?: boolean;
   listingId?: string;
 }) {
+  const navigation = useSheetBack(open, onOpenChange);
   const navigate = useNavigate();
   const { t, locale } = useTranslation();
   const formatReviewDate = useFormatReviewDate();
@@ -215,7 +217,7 @@ export function ReviewsSheet({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open} onOpenChange={navigation.handleOpenChange}>
         <SheetContent
           side="right"
           hideClose
@@ -241,7 +243,7 @@ export function ReviewsSheet({
             <div style={{ width: 72, display: "flex", alignItems: "center", justifyContent: "flex-start" }}>
               <button
                 type="button"
-                onClick={() => onOpenChange(false)}
+                onClick={() => navigation.close()}
                 aria-label={t("common.back")}
                 className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
                 style={{
@@ -399,8 +401,7 @@ export function ReviewsSheet({
                   const name = rp?.name || t("reviews.user_fallback");
                   const goToProfile = (e: React.MouseEvent) => {
                     e.stopPropagation();
-                    onOpenChange(false);
-                    navigate({ to: "/user/$id", params: { id: r.rater_id } });
+                    navigation.close(() => navigate({ to: "/user/$id", params: { id: r.rater_id } }));
                   };
                   return (
                     <div

@@ -1,12 +1,7 @@
 # Current work
 
 - [x] Audit action-driven history and reproduce ten category actions before correction.
-- [ ] Correct logical transitions, local replacements, modal history, direct-link fallbacks and preserved page state.
-- [ ] Run actual browser regressions and automated tests; deliver detailed navigation report without publishing.
-- [ ] Verify physical iPhone/Despia/TestFlight back gestures; waits on native device access.
-
-- [x] Audit action-driven history and reproduce ten category actions before correction.
-- [ ] Correct logical transitions, local replacements, modal history, direct-link fallbacks and preserved page state.
+- [x] Correct logical transitions, local replacements, modal history, direct-link fallbacks and preserved page state.
 - [ ] Run actual browser regressions and automated tests; deliver detailed navigation report without publishing.
 - [ ] Verify physical iPhone/Despia/TestFlight back gestures; waits on native device access.
 

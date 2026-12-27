@@ -145,7 +145,6 @@ function UserProfile() {
   useSheetBack(moreOpen, setMoreOpen);
   const [shareOpen, setShareOpen] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
-  useSheetBack(reviewsOpen, setReviewsOpen);
   const [sortOpen, setSortOpen] = useState(false);
   useSheetBack(sortOpen, setSortOpen);
   const [sort, setSort] = useState<SortMode>("new");

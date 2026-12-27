@@ -1,4 +1,3 @@
-import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import { usePageBack } from "@/hooks/usePageBack";
 import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -85,7 +84,6 @@ function ProductDetail() {
   const [me, setMe] = useState<string | null>(null);
 
   const [moreOpen, setMoreOpen] = useState(false);
-  useSheetBack(moreOpen, setMoreOpen);
   const [descExpanded, setDescExpanded] = useState(false);
   const activeRef = useRef(true);
   const { likes, saves, toggleLike, toggleSave } = useUserCollections();

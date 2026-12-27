@@ -1,3 +1,4 @@
+import { useSheetBack } from "./useSheetBack";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -51,15 +52,21 @@ export function MoreSheet({
   const [reason, setReason] = useState<Reason["key"] | null>(null);
   const [details, setDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const navigation = useSheetBack(open, onOpenChange);
+  const reportNavigation = useSheetBack(open && view === "report", next => { if (!next) setView("more"); });
 
 
-  const close = () => {
-    onOpenChange(false);
-    setTimeout(() => {
-      setView("more");
-      setReason(null);
-      setDetails("");
-    }, 250);
+  const close = (afterClose?: () => void) => {
+    const closeSheet = () => navigation.close(() => {
+      setTimeout(() => {
+        setView("more");
+        setReason(null);
+        setDetails("");
+      }, 250);
+      afterClose?.();
+    });
+    if (view === "report") reportNavigation.close(closeSheet);
+    else closeSheet();
   };
 
   const sendWithApp = async () => {
@@ -97,8 +104,7 @@ export function MoreSheet({
   const submitReport = async () => {
     if (!reason) return;
     if (!reporterId) {
-      close();
-      navigate({ to: "/auth" });
+      close(() => navigate({ to: "/auth" }));
       return;
     }
     setSubmitting(true);
@@ -133,7 +139,7 @@ export function MoreSheet({
             <div className="type-nav-header">
               <button
                 type="button"
-                onClick={close}
+                onClick={() => close()}
                 aria-label={t("common.back")}
                 className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
                 style={{
@@ -179,7 +185,7 @@ export function MoreSheet({
             <div className="type-nav-header">
               <button
                 type="button"
-                onClick={() => setView("more")}
+                onClick={() => reportNavigation.close()}
                 aria-label="Kthehu"
                 className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
                 style={{

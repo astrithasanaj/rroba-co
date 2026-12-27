@@ -231,7 +231,6 @@ function ProfilePage() {
     }
   }, [location.state]);
   const [heightOpen, setHeightOpen] = useState(false);
-  useSheetBack(ratingsOpen, setRatingsOpen);
   useSheetBack(benefitsOpen, setBenefitsOpen);
   useSheetBack(offersOpen, setOffersOpen);
   useSheetBack(heightOpen, setHeightOpen);
