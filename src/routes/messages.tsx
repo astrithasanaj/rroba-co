@@ -9,6 +9,7 @@ import { signPaths } from "@/lib/listings";
 import { toast } from "sonner";
 import { useTranslation } from "@/i18n";
 import { useChatViewport } from "@/hooks/useChatViewport";
+import { useChatDiagnostics } from "@/hooks/useChatDiagnostics";
 import { draftAfterAcknowledgement, mergeChatMessages, pendingChatMessage, persistChatMessage, type PendingChatMessage } from "@/lib/chat-messages";
 import "@/components/marketplace/messages.css";
 
@@ -736,6 +737,7 @@ function Thread({ id, me }: { id: string; me: string }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -747,6 +749,8 @@ function Thread({ id, me }: { id: string; me: string }) {
   const lastOwnSendRef = useRef(0);
   const sendLock = useRef(false);
   const pendingRef = useRef<PendingChatMessage | null>(null);
+  const pointerSend = useRef(false);
+  const diagnostics = useChatDiagnostics(chatPageRef);
 
   useEffect(() => {
     let active = true;
@@ -843,7 +847,9 @@ function Thread({ id, me }: { id: string; me: string }) {
     }
   }, [msgs, loading]);
 
-  useChatViewport(chatPageRef, scrollRef, inputBarRef, nearBottomRef);
+  useChatViewport(chatPageRef, scrollRef, inputBarRef, nearBottomRef, diagnostics.record);
+
+  useEffect(() => { diagnostics.record("rendered", { count: msgs.length }); }, [msgs, diagnostics.record]);
 
   // Expand only the composer, never the document or whole application.
   useEffect(() => {
@@ -856,26 +862,48 @@ function Thread({ id, me }: { id: string; me: string }) {
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    const draft = input;
+    diagnostics.record("submit");
+    // Capture the textarea itself at activation, including iOS input updates
+    // that may not yet have committed a React render.
+    const draft = composerRef.current?.value ?? input;
     const pending = pendingChatMessage(pendingRef.current, draft, id, me, () => crypto.randomUUID());
-    if (!pending || sendLock.current || loading || loadError || !info) return;
+    if (!pending || sendLock.current) { diagnostics.record("submit-blocked", { locked: sendLock.current, empty: !pending }); return; }
+    if (loading || loadError || !info) { setSendError(true); diagnostics.record("submit-blocked", { loading, loadError, hasInfo: !!info }); return; }
     sendLock.current = true;
     pendingRef.current = pending;
     setSending(true);
+    setSendError(false);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20_000);
     try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      const authenticated = !sessionError && session?.user.id === me;
+      diagnostics.record("session", { authenticated });
+      if (!authenticated) throw new Error("Chat session unavailable");
       const saved = await persistChatMessage({
-        insert: (message) => supabase.from("messages").insert(message).select("id,sender_id,content,created_at").single(),
-        find: (messageId) => supabase.from("messages").select("id,sender_id,content,created_at").eq("id", messageId).eq("conversation_id", id).maybeSingle(),
+        insert: (message) => {
+          diagnostics.record("request");
+          return supabase.from("messages").insert(message).select("id,sender_id,content,created_at").abortSignal(controller.signal).single().then((result) => {
+            diagnostics.record("response", { status: result.status, hasData: !!result.data, failed: !!result.error });
+            return result;
+          });
+        },
+        find: (messageId) => {
+          diagnostics.record("reconciliation");
+          return supabase.from("messages").select("id,sender_id,content,created_at").eq("id", messageId).eq("conversation_id", id).abortSignal(controller.signal).maybeSingle();
+        },
       }, pending);
+      diagnostics.record("acknowledged");
       lastOwnSendRef.current = Date.now();
       setMsgs((prev) => mergeChatMessages(prev, [saved]));
       setInput((current) => draftAfterAcknowledgement(current, draft));
       pendingRef.current = null;
       queryClient.invalidateQueries({ queryKey: ["messages-threads", me] });
     } catch (error) {
-      console.warn("Chat send failed", { code: typeof error === "object" && error && "code" in error ? error.code : "network" });
-      toast.error(t("messages.send_failed"));
+      diagnostics.record("send-error", { aborted: controller.signal.aborted });
+      setSendError(true);
     } finally {
+      clearTimeout(timeout);
       sendLock.current = false;
       setSending(false);
     }
@@ -918,7 +946,7 @@ function Thread({ id, me }: { id: string; me: string }) {
                 style={{ backgroundColor: CREAM_SOFT }}
               />
               <div className="min-w-0 flex-1">
-                <p className="messages-chat-name truncate" style={{ color: INK }}>{info.otherName}</p>
+                <p className="messages-chat-name truncate" style={{ color: INK }} onClick={diagnostics.enableFromHeader}>{info.otherName}</p>
               </div>
 
             </>
@@ -1040,6 +1068,7 @@ function Thread({ id, me }: { id: string; me: string }) {
           aria-busy={sending}
           className="messages-composer"
         >
+          {sendError && <p id="chat-send-error" role="alert" className="messages-send-error">{t("messages.send_failed")}</p>}
           <label htmlFor="thread-composer" className="sr-only">{t("messages.write_aria")}</label>
           <div className="messages-input-shell">
             <textarea
@@ -1051,6 +1080,7 @@ function Thread({ id, me }: { id: string; me: string }) {
               placeholder={t("messages.write_placeholder")}
               aria-label={t("messages.write_aria")}
               enterKeyHint="send"
+              aria-describedby={sendError ? "chat-send-error" : undefined}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
@@ -1063,7 +1093,28 @@ function Thread({ id, me }: { id: string; me: string }) {
               type="submit"
               disabled={!input.trim() || sending || loading || loadError || !info}
               aria-label={t("messages.send_aria")}
-              onPointerDown={(e) => { e.preventDefault(); composerRef.current?.focus({ preventScroll: true }); }}
+              onPointerDown={(e) => {
+                if (!e.isPrimary || e.button !== 0) return;
+                pointerSend.current = true;
+                // Prevent blur, but do not rely on WebKit synthesizing a click
+                // after a cancelled pointerdown (the previous implementation did).
+                e.preventDefault();
+              }}
+              onPointerUp={(e) => {
+                if (!e.isPrimary || e.button !== 0 || !pointerSend.current) return;
+                e.preventDefault();
+                const bounds = e.currentTarget.getBoundingClientRect();
+                if (e.clientX >= bounds.left && e.clientX <= bounds.right && e.clientY >= bounds.top && e.clientY <= bounds.bottom) {
+                  inputBarRef.current?.requestSubmit();
+                }
+              }}
+              onPointerCancel={() => { pointerSend.current = false; }}
+              onClick={(e) => {
+                // Pointer release already activated the form. Only native
+                // keyboard/assistive activation retains the default submit.
+                if (pointerSend.current || e.detail > 0) e.preventDefault();
+              }}
+              onKeyDown={() => { pointerSend.current = false; }}
               className={`messages-send ${FOCUS_RING}`}
             >
               {sending
@@ -1071,6 +1122,17 @@ function Thread({ id, me }: { id: string; me: string }) {
                 : <ArrowUp className="h-5 w-5" style={{ color: "var(--primary-foreground)" }} aria-hidden="true" />}
             </button>
           </div>
+          {diagnostics.enabled && <details className="messages-diagnostics">
+            <summary>Chat diagnostics (development only)</summary>
+            <button type="button" onClick={diagnostics.refresh}>Refresh diagnostics</button>
+            <button type="button" onClick={() => {
+              const result = diagnostics.refresh();
+              void navigator.clipboard?.writeText(result).catch(() => {
+                // Manual selection remains available if the WebView denies clipboard access.
+              });
+            }}>Copy diagnostics</button>
+            <textarea aria-label="Diagnostic result" readOnly value={diagnostics.report} />
+          </details>}
         </form>
       </div>
     </MobileShell>

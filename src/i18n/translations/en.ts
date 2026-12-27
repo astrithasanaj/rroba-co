@@ -373,7 +373,7 @@ search: {
     search_user_label: "Search user",
     search_user_placeholder: "Search user...",
     searching: "Searching…",
-    send_failed: "Message could not be sent. Try again.",
+    send_failed: "Message not sent. Please try again.",
     listing_aria: "Item: {title}",
     messages_thread_aria: "Conversation messages",
   },

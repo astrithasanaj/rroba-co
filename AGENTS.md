@@ -20,3 +20,4 @@
 
 - Keep toast presentation and live top-navigation measurement centralized in the shared Sonner host; use existing native inset tokens without moving headers or changing toast callers.
 - Social notification lifecycle is enforced by database relationship triggers and unique keys; inbox and Home share `useNotificationInbox`, owner-only reads, private data-free change signals and server-clock expiry so cleanup, reconnects and account changes stay consistent.
+- Keep chat keyboard sizing local in `useChatViewport`: visual height bounds the existing inset parent, offsetTop is never padding, and Despia autoscroll suppression/document locking lasts only for the thread. All send modalities activate the form's acknowledged handler; diagnostics remain explicit, development-gated and data-free, to avoid native double compensation or duplicate sends.

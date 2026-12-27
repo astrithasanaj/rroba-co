@@ -1,5 +1,11 @@
 # Current work
 
+- [x] Investigate physical-chat viewport/event failure; verify native documentation and reproduce identifiable code defects.
+- [x] Correct chat-local viewport ownership and single authoritative send activation; add private opt-in development diagnostics.
+- [x] Verify isolated two-account Chromium/WebKit regressions, simulated viewport/event sequences, tests/typecheck/build, clean up fixtures, and deliver an honest iPhone report.
+- [x] Read both supplied physical iPhone screenshots and compare with the reproduced top-offset defect.
+- [ ] Verify physical Despia/TestFlight behavior and native command support; waits on device access/runtime version.
+
 - [x] Trace actual chat send/persistence and read-status failures using isolated accounts.
 - [x] Remove automatic greeting/empty-history instructions; implement compact acknowledged, retry-safe composer.
 - [x] Apply the approved scoped messaging permission correction.
