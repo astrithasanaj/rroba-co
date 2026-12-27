@@ -95,3 +95,27 @@ WHERE n.id = b.id;
 Keep the private rollback copy during verification. A privileged recovery can restore the exact original ID, timestamp and read state, but only after review: restoring obsolete/expired records would deliberately undo the lifecycle correction, and duplicates cannot be restored while uniqueness enforcement remains active. No customer data will be exported or shown. Removing the rollback copy after verification requires separate confirmation.
 
 Schema changes and deletion have not been applied. Automated and isolated-account tests will follow approval. No physical TestFlight verification or publishing is proposed.
+
+## Cross-app rule and checked paths
+
+Rule: one current notification for each active follow or listing like; reversing that action removes only its notification; after three calendar months it leaves the inbox and unread count without changing the underlying relationship.
+
+| Checked screen, flow or mechanism | Current result from code/schema inspection |
+|---|---|
+| Public profile follow/unfollow (`user.$id.index.tsx`) | Writes only the relationship, not a duplicate frontend notification. Database lacks removal lifecycle. |
+| Explore user-search follow/unfollow (`search.tsx`) | Same source-only writes; same database lifecycle gap. |
+| User directory (`users.tsx`) | Same source-only writes; same database lifecycle gap. |
+| Followers/following lists (`FollowListPage.tsx`) | Same source-only writes; same database lifecycle gap. |
+| Home, Explore, product, favorites and wardrobe like controls through `UserCollectionsProvider` | One shared like writer; unlike deletes the like but database leaves its notification. Bookmarks use a separate table and stay unchanged. |
+| Follower and like database triggers/functions | One INSERT trigger each, unconditional creation; no DELETE counterpart or notification identity uniqueness. Fails lifecycle. |
+| Njoftimet page/load/read/navigation (`notifications.tsx`) | Replaces rows and deduplicates record IDs, so no frontend append duplication. No expiry filter; deletion/reconnect/account refresh incomplete. |
+| Home and own-profile unread bell (`useUnreadNotifications.ts`) | Shared unread query; no expiry filter or delete synchronization; async old-account responses are not guarded. |
+| Permanent listing deletion (`listing.$id.manage.tsx`) | Existing listing-likes FK cascades delete source likes, but no notification-removal trigger exists. Preserve existing deletion flow. |
+| Account deletion (`delete-account.functions.ts`) | Deletes the user's own inbox, likes, follows and listings; other recipients' actor notifications can remain. Preserve deletion flow, enforce notification removal at source. |
+| Scheduled jobs (`cron.job`, read live) | Daily listing/rating and recommendation cleanup exist; no social-notification retention job. |
+| Notification preferences (`NotificationsView` in profile) | Local offer/message switches only. No persisted follower/like setting found; preserve current behavior. |
+| Administrative promotion/credit inserts (`admin.promotions.tsx`) | Separate non-social types; leave creation and retention untouched. |
+| Message/offer/save notification types | Existing live rows are excluded from all proposed social cleanup criteria; no changes proposed. |
+| Current toast host and push/email channels | Outside the inbox lifecycle request; leave unchanged. |
+
+These are inspection findings, not runtime verification. Future correction is held for the approval requested in the brief.
