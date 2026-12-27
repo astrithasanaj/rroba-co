@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronLeft, MailCheck } from "lucide-react";
@@ -16,6 +17,7 @@ const CORAL = "var(--brand-rose)";
 const ERR = "var(--brand-danger)";
 
 function ForgotPage() {
+  const goBack = usePageBack();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -50,7 +52,7 @@ function ForgotPage() {
       >
         <button
           type="button"
-          onClick={() => window.history.back()}
+          onClick={goBack}
           aria-label="Kthehu"
           className="grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] focus:outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_35%,transparent)]"
           style={{

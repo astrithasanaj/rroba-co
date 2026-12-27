@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { useTranslation } from "@/i18n";
@@ -30,6 +31,7 @@ const INK = "#111111";
 const MUTED = "rgba(45,21,33,0.6)";
 
 function TermsPage() {
+  const goBack = usePageBack("/");
   const { language } = useTranslation();
   const doc = TERMS_OF_SERVICE[language] ?? TERMS_OF_SERVICE.sq;
 
@@ -46,10 +48,8 @@ function TermsPage() {
             height: 36,
           }}
           onClick={(e) => {
-            if (window.history.length > 1) {
-              e.preventDefault();
-              window.history.back();
-            }
+            e.preventDefault();
+            goBack();
           }}
         >
           <ChevronLeft size={24} color={INK} strokeWidth={1.8} />

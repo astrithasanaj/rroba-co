@@ -105,7 +105,7 @@ export function ExploreFiltersSheet({
   const [showBrands, setShowBrands] = useState(false);
   const [showSizes, setShowSizes] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
-  const categoryNavigation = useSheetBack(childrenScope && showCategories, setShowCategories);
+  const categoryNavigation = useSheetBack(showCategories, setShowCategories);
 
   useEffect(() => {
     if (!open) return;
@@ -419,7 +419,7 @@ export function ExploreFiltersSheet({
         document.body,
       ) : <CategoryPickerSheet
         open={showCategories}
-        onOpenChange={setShowCategories}
+        onOpenChange={categoryNavigation.handleOpenChange}
         value={draftSelection}
         onApply={setDraftSelection}
         gender={genderTab ?? "Femra"}

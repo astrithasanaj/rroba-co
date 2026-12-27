@@ -1,3 +1,5 @@
+import { useSheetBack } from "@/components/marketplace/useSheetBack";
+import { usePageBack } from "@/hooks/usePageBack";
 import { useTranslation } from "@/i18n";
 import { IosShareIcon } from "@/components/marketplace/IosShareIcon";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
@@ -129,6 +131,7 @@ function Stat({
 // ---- Fetchers live in @/lib/profile-queries (shared with intent prefetch) ---
 
 function UserProfile() {
+  const goBack = usePageBack();
   const { t } = useTranslation();
   const { id } = useParams({ from: "/user/$id/" });
   const navigate = useNavigate();
@@ -139,9 +142,12 @@ function UserProfile() {
   const [followBusy, setFollowBusy] = useState(false);
 
   const [moreOpen, setMoreOpen] = useState(false);
+  useSheetBack(moreOpen, setMoreOpen);
   const [shareOpen, setShareOpen] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
+  useSheetBack(reviewsOpen, setReviewsOpen);
   const [sortOpen, setSortOpen] = useState(false);
+  useSheetBack(sortOpen, setSortOpen);
   const [sort, setSort] = useState<SortMode>("new");
 
   // ---- Queries ------------------------------------------------------------
@@ -434,7 +440,7 @@ function UserProfile() {
         >
           <button
             type="button"
-            onClick={() => window.history.back()}
+            onClick={goBack}
             aria-label="Kthehu"
             className={`grid place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS_CLASS}`}
             style={{

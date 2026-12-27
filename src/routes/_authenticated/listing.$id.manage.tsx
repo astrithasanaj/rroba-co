@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useParams, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -39,6 +40,7 @@ const DIVIDER = "var(--brand-border)";
 const DANGER = "#b33830";
 
 function ManageListingPage() {
+  const goBack = usePageBack();
   const { id } = useParams({ from: "/_authenticated/listing/$id/manage" });
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
@@ -286,7 +288,7 @@ function ManageListingPage() {
         <header className="type-nav-header sticky top-0 z-30 flex items-center px-4 pt-4 pb-3" style={{ backgroundColor: CREAM }}>
           <button
             type="button"
-            onClick={() => window.history.back()}
+            onClick={goBack}
             aria-label="Kthehu"
             className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
             style={{

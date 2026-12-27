@@ -1,7 +1,8 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { KidsCategoryPage } from "@/components/marketplace/KidsCategoryPage";
 import { isKidsBrowse } from "@/lib/kids-browsing";
 import { applyListingAvailability } from "@/lib/listing-availability";
-import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -227,11 +228,13 @@ type CategoryContext = {
 };
 
 function SearchPage() {
+  const goBack = usePageBack();
   const { t } = useTranslation();
   const recordInterest = useRecommendationRecorder();
   const navigate = useNavigate();
   const navigateSearch = Route.useNavigate();
   const search = Route.useSearch();
+  const isResultsScreen = useRouterState({ select: s => Boolean(s.location.state.__rrobaSearchResults) });
   const { q: initialQ, category: initialCategory, section } = search;
   const [q, setQ] = useState(initialQ ?? "");
   const [focused, setFocused] = useState(false);
@@ -246,6 +249,7 @@ function SearchPage() {
         to: ".",
         search: (prev) => tidySearch({ ...prev, ...patch }),
         replace,
+        resetScroll: false,
       });
     },
     [navigateSearch],
@@ -335,7 +339,7 @@ function SearchPage() {
   useEffect(() => {
     const current = (initialQ ?? "").trim();
     if (current === debouncedQ) return;
-    update({ q: debouncedQ || undefined });
+    update({ q: debouncedQ || undefined }, !(debouncedQ && !isResultsScreen && !current && !search.cats?.length && !search.subs?.length && !search.sc && !search.g && !search.brands?.length));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQ]);
 
@@ -392,7 +396,7 @@ function SearchPage() {
   const setGenderTab = (next: GenderTab) => {
     if (next === genderTab) return;
     rememberedTab = next;
-    setContext({ g: next, cats: [next === "Fëmijë" ? "femije" : "mode"], sc: undefined, subs: [] }, false);
+    setContext({ g: next, cats: [next === "Fëmijë" ? "femije" : "mode"], sc: undefined, subs: [] });
   };
   const pickMainCategory = (key: string) => {
     const category = CATEGORY_TAXONOMY.find(node => node.key === key);
@@ -414,13 +418,13 @@ function SearchPage() {
       setContext({ cats: [key.slice(4)], sc: undefined, subs: [] }, false);
       return;
     }
-    setContext({ subs: key ? [key] : [] }, false);
+    setContext({ subs: key ? [key] : [] });
   };
   const pickCategoryCard = (key: string) => {
     const category = CATEGORY_TAXONOMY.find(node => node.key === key);
     if (category?.categories.length === 1) recordInterest("explicit", { category: category.categories[0] });
     const nextGender = key === "femije" ? "Fëmijë" : key === "mode" ? (rememberedTab === "Fëmijë" ? "Femra" : rememberedTab) : undefined;
-    setContext({ sc: undefined, cats: [key], subs: [], g: nextGender });
+    setContext({ sc: undefined, cats: [key], subs: [], g: nextGender }, false);
   };
 
   const filterValues = useMemo<ExploreFilterValues>(() => ({
@@ -644,7 +648,7 @@ function SearchPage() {
 
   const applyBrands = (next: string[]) => {
     if (next.length === 1) recordInterest("explicit", { brand: next[0] });
-    update({ brands: next, tab: undefined });
+    update({ brands: next, tab: undefined }, !showLanding || isResultsScreen);
   };
   const applySizes = (next: string[]) => {
     if (next.length === 1 && filterInput.categories?.length === 1) recordInterest("explicit", { category: filterInput.categories[0], size: next[0] });
@@ -754,7 +758,7 @@ function SearchPage() {
       <div style={{ backgroundColor: BG, minHeight: "100vh" }} className="pb-32">
         <header className="explore-header px-[14px]">
           <div className="type-nav-header -mx-[14px]">
-            <button type="button" onClick={() => window.history.back()} aria-label={t("common.back")} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${FOCUS_RING}`}>
+            <button type="button" onClick={goBack} aria-label={t("common.back")} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${FOCUS_RING}`}>
               <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" style={{ color: INK }} />
             </button>
             {!isCategoryView && <h1 className="type-nav-title" style={{ color: INK }}>{pageTitle}</h1>}
@@ -810,7 +814,7 @@ function SearchPage() {
         ) : showLanding ? (
           <>
             <MainCategoryCarousel onPick={pickMainCategory} />
-            {featuredBrands.length > 0 && <BrandShortcuts brands={featuredBrands} onPick={(name) => update({ brands: [name] })} onSeeAll={() => setShowBrandPicker(true)} />}
+            {featuredBrands.length > 0 && <BrandShortcuts brands={featuredBrands} onPick={(name) => update({ brands: [name] }, isResultsScreen)} onSeeAll={() => setShowBrandPicker(true)} />}
             <section className="mt-6 px-[14px]">
               <h2 className="text-[20px] font-semibold" style={{ color: INK }}>{t("search.new_arrivals")}</h2>
             </section>

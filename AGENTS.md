@@ -23,3 +23,5 @@
 - Keep chat keyboard sizing local in `useChatViewport`: visual height bounds the existing inset parent, offsetTop is never padding, and Despia autoscroll suppression/document locking lasts only for the thread. All send modalities activate the form's acknowledged handler; diagnostics remain explicit, development-gated and data-free, to avoid native double compensation or duplicate sends.
 
 - Keep dedicated children’s browsing isolated in KidsCategoryPage with kids-browsing helpers; enforce its immutable taxonomy scope through applyListingFilters before counts/limits, so general Explore and adult categories stay unchanged.
+
+- Keep local URL actions as `replace` with scroll preserved, and genuine screens as pushes in the existing TanStack history. Use `usePageBack` for page arrows/swipes and router history for transient sheets/creation steps; keep only per-entry origin metadata in `page-navigation.ts`, never a second stack, so one Back returns to one logical screen.

@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
@@ -21,7 +22,7 @@ const GLASS_BG = "rgba(255,255,255,0.7)";
 const GLASS_BORDER = "color-mix(in srgb, var(--brand-border) 80%, transparent)";
 
 function DeleteAccountPage() {
-  const router = useRouter();
+  const pageBack = usePageBack("/profile?settings=main");
   const navigate = useNavigate();
   const deleteFn = useServerFn(deleteMyAccount);
 
@@ -48,8 +49,7 @@ function DeleteAccountPage() {
       setError(null);
       return;
     }
-    if (window.history.length > 1) router.history.back();
-    else navigate({ to: "/profile" });
+    pageBack();
   };
 
   const verifyPassword = async () => {

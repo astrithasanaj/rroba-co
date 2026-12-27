@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { ChevronLeft, Eye, EyeOff } from "lucide-react";
@@ -91,6 +92,7 @@ function AuthField({
 }
 
 function LoginPage() {
+  const goBack = usePageBack();
   const navigate = useNavigate();
   const router = useRouter();
   const { next } = Route.useSearch();
@@ -181,7 +183,7 @@ function LoginPage() {
       >
         <button
           type="button"
-          onClick={() => window.history.back()}
+          onClick={goBack}
           aria-label="Kthehu"
           className="grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] focus:outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_35%,transparent)]"
           style={{

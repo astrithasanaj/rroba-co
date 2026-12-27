@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
@@ -15,6 +16,7 @@ type Props = {
 
 /** Only mounted by the explicitly enabled product gallery; no fetches or signing. */
 export function ProductImageViewer({ images, alt, index, onIndexChange, onClose }: Props) {
+  const { history } = useRouter();
   const { t } = useTranslation();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -30,7 +32,8 @@ export function ProductImageViewer({ images, alt, index, onIndexChange, onClose 
     // One same-URL entry is necessary even for a directly opened/shared product:
     // browser back can otherwise leave the document before a blocker runs.
     if (window.history.state?.[marker] !== token) {
-      window.history.pushState({ ...window.history.state, [marker]: token }, "");
+      history.push(history.location.href, { ...history.location.state, __rrobaProductViewer: token });
+      history.flush();
     }
     const back = () => {
       if (window.history.state?.[marker] === token) return;
@@ -46,7 +49,7 @@ export function ProductImageViewer({ images, alt, index, onIndexChange, onClose 
       queueMicrotask(() => {
         if (!mounted.current && historyToken.current === token && window.history.state?.[marker] === token) {
           historyToken.current = null;
-          window.history.back();
+          history.back();
         }
       });
     };
@@ -56,7 +59,7 @@ export function ProductImageViewer({ images, alt, index, onIndexChange, onClose 
     setClosing(true);
     closeTimer.current = setTimeout(() => {
       closeTimer.current = null;
-      if (historyToken.current && window.history.state?.[marker] === historyToken.current) window.history.back();
+      if (historyToken.current && window.history.state?.[marker] === historyToken.current) history.back();
       else onCloseRef.current();
     }, reducedMotion ? 0 : 140);
   };

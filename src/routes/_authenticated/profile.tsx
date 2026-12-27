@@ -1,6 +1,8 @@
+import { usePageBack } from "@/hooks/usePageBack";
+import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import "@/components/marketplace/own-profile.css";
 import { applyListingAvailability } from "@/lib/listing-availability";
-import { createFileRoute, Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useLocation, useNavigate, useBlocker, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -67,6 +69,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_authenticated/profile")({
+  validateSearch: (s: Record<string, unknown>): { tab?: "liked" | "saved"; settings?: SettingsView } => ({
+    tab: s.tab === "liked" || s.tab === "saved" ? s.tab : undefined,
+    settings: ["main", "profile", "notifications", "language", "faq", "support", "privacy", "terms"].includes(String(s.settings)) ? s.settings as SettingsView : undefined,
+  }),
   component: ProfilePage,
 });
 
@@ -204,19 +210,31 @@ function ProfilePage() {
   const queryClient = useQueryClient();
   const { likes, saves, loaded: collectionsLoaded } = useUserCollections();
   const hasUnreadNotifications = useUnreadNotifications();
-  const [tab, setTab] = useState<Tab>("mine");
+  const profileSearch = Route.useSearch();
+  const navigateProfile = Route.useNavigate();
+  const pageBack = usePageBack("/profile");
+  const tab: Tab = profileSearch.tab ?? "mine";
+  const setTab = (next: Tab) => navigateProfile({ to: ".", replace: true, resetScroll: false, search: prev => ({ ...prev, tab: next === "mine" ? undefined : next }) });
   const [ratingsOpen, setRatingsOpen] = useState(false);
   const [benefitsOpen, setBenefitsOpen] = useState(false);
   const [offersOpen, setOffersOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsOpen = Boolean(profileSearch.settings);
+  const setSettingsOpen = (open: boolean) => {
+    if (open) navigateProfile({ to: ".", resetScroll: false, search: prev => ({ ...prev, settings: "main" }) });
+    else pageBack();
+  };
   const [shareOpen, setShareOpen] = useState(false);
   const location = useLocation();
   useEffect(() => {
     if ((location.state as { openSettings?: boolean } | undefined)?.openSettings) {
-      setSettingsOpen(true);
+      navigateProfile({ to: ".", replace: true, resetScroll: false, state: prev => ({ ...prev, openSettings: false }), search: prev => ({ ...prev, settings: "main" }) });
     }
   }, [location.state]);
   const [heightOpen, setHeightOpen] = useState(false);
+  useSheetBack(ratingsOpen, setRatingsOpen);
+  useSheetBack(benefitsOpen, setBenefitsOpen);
+  useSheetBack(offersOpen, setOffersOpen);
+  useSheetBack(heightOpen, setHeightOpen);
   const [offerSub, setOfferSub] = useState<"received" | "sent">("received");
 
   // Profile row — synchronous cache seed for name/avatar/bio/city.
@@ -1355,14 +1373,18 @@ function SettingsSheet({
   onSignOut: () => void;
 }) {
   const navigate = useNavigate();
-  const [view, setView] = useState<SettingsView>("main");
+  const settingsSearch = Route.useSearch();
+  const navigateSettings = Route.useNavigate();
+  const pageBack = usePageBack("/profile");
+  const router = useRouter();
+  const view = settingsSearch.settings ?? "main";
+  const setView = (next: SettingsView) => navigateSettings({ to: ".", resetScroll: false, search: prev => ({ ...prev, settings: next }) });
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [profileDirty, setProfileDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setView("main");
       setProfileDirty(false);
     }
   }, [open]);
@@ -1375,9 +1397,16 @@ function SettingsSheet({
       setConfirmDiscard(true);
       return;
     }
-    if (view !== "main") setView("main");
-    else onOpenChange(false);
+    pageBack();
   };
+
+  useBlocker({
+    shouldBlockFn: () => {
+      if (open && view === "profile" && profileDirty) { setConfirmDiscard(true); return true; }
+      return false;
+    },
+    enableBeforeUnload: open && profileDirty,
+  });
 
   const { t } = useTranslation();
   const titles: Record<SettingsView, string> = {
@@ -1392,7 +1421,7 @@ function SettingsSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={next => next ? onOpenChange(true) : handleBack()}>
       <SheetContent
         side="right"
         hideClose
@@ -1483,7 +1512,7 @@ function SettingsSheet({
           onDiscard={() => {
             setConfirmDiscard(false);
             setProfileDirty(false);
-            setView("main");
+            router.history.back({ ignoreBlocker: true });
           }}
         />
       </SheetContent>
@@ -2011,7 +2040,6 @@ function ProfileForm({
           <button
             type="button"
             onClick={() => {
-              onCloseSettings?.();
               navigate({ to: "/profile/change-email" });
             }}
             className="text-xs font-semibold"

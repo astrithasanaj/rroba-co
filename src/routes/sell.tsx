@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import "@/components/marketplace/create-listing/create-listing.css";
 import { ClientOnly, createFileRoute, useBlocker, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -152,11 +153,12 @@ function SellPage() {
   });
   const finalValid = detailErrors.length === 0 && createPriceValid(price) && !!cityId;
   const clearError = (key: string) => setErrors((prev) => prev.filter((e) => e !== key));
+  const pageBack = usePageBack("/");
   const requestLeave = () => {
     if (dirty) setDiscardOpen(true);
     else {
       leavingRef.current = true;
-      navigate({ to: "/" });
+      pageBack();
     }
   };
   const openPicker = (picker: NonNullable<typeof screen.picker>) =>
@@ -729,7 +731,7 @@ function SellPage() {
                   leavingRef.current = true;
                   setDiscardOpen(false);
                   if (blocker.status === "blocked") blocker.proceed();
-                  else navigate({ to: "/" });
+                  else pageBack();
                 }}
               >
                 {t("create.discard")}

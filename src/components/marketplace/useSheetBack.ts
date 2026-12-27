@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
 
 const MARKER = "__rrobaExploreSheet";
@@ -10,6 +11,9 @@ type SheetHistoryState = Record<string, unknown> & { [MARKER]?: string };
  * Nested sheets are safe: a parent stays open when its child is dismissed.
  */
 export function useSheetBack(open: boolean, onOpenChange: (open: boolean) => void) {
+  const { history } = useRouter();
+  const mounted = useRef(false);
+  const closing = useRef(false);
   const callbackRef = useRef(onOpenChange);
   callbackRef.current = onOpenChange;
   const tokenRef = useRef<string | null>(null);
@@ -17,10 +21,15 @@ export function useSheetBack(open: boolean, onOpenChange: (open: boolean) => voi
 
   useEffect(() => {
     if (!open) return;
-    const token = `sheet-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    mounted.current = true;
+    closing.current = false;
+    const token = tokenRef.current ?? crypto.randomUUID();
     tokenRef.current = token;
     const current = (window.history.state ?? {}) as SheetHistoryState;
-    window.history.pushState({ ...current, [MARKER]: token }, "");
+    if (current[MARKER] !== token) {
+      history.push(history.location.href, { ...history.location.state, [MARKER]: token });
+      history.flush();
+    }
 
     const onPopState = () => {
       const state = (window.history.state ?? {}) as SheetHistoryState;
@@ -31,29 +40,33 @@ export function useSheetBack(open: boolean, onOpenChange: (open: boolean) => voi
       callbackRef.current(false);
       const afterClose = afterCloseRef.current;
       afterCloseRef.current = null;
-      afterClose?.();
+      queueMicrotask(() => afterClose?.());
     };
     window.addEventListener("popstate", onPopState);
     return () => {
       window.removeEventListener("popstate", onPopState);
-      if (tokenRef.current !== token) return;
-      tokenRef.current = null;
-      const state = (window.history.state ?? {}) as SheetHistoryState;
-      if (state[MARKER] === token) window.history.back();
+      mounted.current = false;
+      queueMicrotask(() => {
+        if (mounted.current || tokenRef.current !== token) return;
+        tokenRef.current = null;
+        if (history.location.state[MARKER] === token) history.back();
+      });
     };
-  }, [open]);
+  }, [open, history]);
 
   const close = useCallback((afterClose?: () => void) => {
+    if (closing.current) return;
     const token = tokenRef.current;
     const state = (window.history.state ?? {}) as SheetHistoryState;
     if (token && state[MARKER] === token) {
+      closing.current = true;
       afterCloseRef.current = afterClose ?? null;
-      window.history.back();
+      history.back();
     } else {
       callbackRef.current(false);
       afterClose?.();
     }
-  }, []);
+  }, [history]);
 
   const handleOpenChange = useCallback(
     (next: boolean) => {

@@ -1,3 +1,5 @@
+import { useSheetBack } from "@/components/marketplace/useSheetBack";
+import { usePageBack } from "@/hooks/usePageBack";
 import { applyListingAvailability } from "@/lib/listing-availability";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -74,6 +76,7 @@ async function fetchSimilarListings(category: string, excludeId: string): Promis
 const EMPTY_LIKE_INFO = { count: 0, recentLiker: null as string | null, recentLikerId: null as string | null };
 
 function ProductDetail() {
+  const goBack = usePageBack();
   const { id } = useParams({ from: "/product/$id" });
   const navigate = useNavigate({ from: "/messages" });
   const { t } = useTranslation();
@@ -82,6 +85,7 @@ function ProductDetail() {
   const [me, setMe] = useState<string | null>(null);
 
   const [moreOpen, setMoreOpen] = useState(false);
+  useSheetBack(moreOpen, setMoreOpen);
   const [descExpanded, setDescExpanded] = useState(false);
   const activeRef = useRef(true);
   const { likes, saves, toggleLike, toggleSave } = useUserCollections();
@@ -254,7 +258,7 @@ function ProductDetail() {
       <div className="product-gallery relative">
         <ImageGallery images={images} alt={listing.title} presentation="product" fullscreen />
         <div className="product-floating-controls absolute inset-x-0 z-20 flex items-center justify-between px-3">
-          <button type="button" onClick={() => window.history.back()} aria-label={t("common.back")} className={`${ICON_BTN} product-floating-button`}>
+          <button type="button" onClick={goBack} aria-label={t("common.back")} className={`${ICON_BTN} product-floating-button`}>
             <ChevronLeft size={24} strokeWidth={1.8} aria-hidden="true" />
           </button>
           <button type="button" onClick={() => setMoreOpen(true)} aria-label={t("common.share")} className={`${ICON_BTN} product-floating-button`}>

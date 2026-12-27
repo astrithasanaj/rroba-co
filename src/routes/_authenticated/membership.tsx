@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, Check, Loader2 } from "lucide-react";
@@ -52,17 +53,7 @@ function MembershipPage() {
   const fromSettings = Boolean(
     (location.state as { fromSettings?: boolean } | undefined)?.fromSettings,
   );
-  const handleBack = () => {
-    if (fromSettings) {
-      navigate({
-        to: "/profile",
-        replace: true,
-        state: { openSettings: true } as never,
-      });
-    } else {
-      window.history.back();
-    }
-  };
+  const handleBack = usePageBack("/profile?settings=main");
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<Status>({
     tier: null,

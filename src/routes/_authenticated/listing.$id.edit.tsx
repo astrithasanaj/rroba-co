@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Loader2, Pencil, X, Grid3x3, Plus } from "lucide-react";
@@ -158,6 +159,7 @@ type NewPhoto = { kind: "new"; file: File; previewUrl: string; mime: string };
 type Photo = ExistingPhoto | NewPhoto;
 
 function EditListingPage() {
+  const goBack = usePageBack();
   const { id } = useParams({ from: "/_authenticated/listing/$id/edit" });
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
@@ -1007,7 +1009,7 @@ function EditListingPage() {
                 Kthehu
               </AlertDialogCancel>
               <AlertDialogAction
-                onClick={() => window.history.back()}
+                onClick={goBack}
                 className={`rounded-full ${FOCUS_CLASS}`}
                 style={{ background: CORAL_GRADIENT, color: OVERLAY_GLYPH }}
               >

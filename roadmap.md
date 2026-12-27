@@ -1,5 +1,15 @@
 # Current work
 
+- [x] Audit action-driven history and reproduce ten category actions before correction.
+- [ ] Correct logical transitions, local replacements, modal history, direct-link fallbacks and preserved page state.
+- [ ] Run actual browser regressions and automated tests; deliver detailed navigation report without publishing.
+- [ ] Verify physical iPhone/Despia/TestFlight back gestures; waits on native device access.
+
+- [x] Audit action-driven history and reproduce ten category actions before correction.
+- [ ] Correct logical transitions, local replacements, modal history, direct-link fallbacks and preserved page state.
+- [ ] Run actual browser regressions and automated tests; deliver detailed navigation report without publishing.
+- [ ] Verify physical iPhone/Despia/TestFlight back gestures; waits on native device access.
+
 - [x] Audit and correct the shared selling catalogue, aliases, product-aware recommendations and account-private recent brands.
 - [x] Verify real create/edit selectors, isolated custom/unbranded persistence, shopping eligibility, mobile keyboard layout and regression checks.
 - [x] Deliver full brand counts, canonical list, mappings, verification report and selector screenshots without publishing.

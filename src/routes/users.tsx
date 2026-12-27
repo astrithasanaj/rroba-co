@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ArrowLeft, Loader2, Users } from "lucide-react";
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/users")({
 });
 
 function UsersBrowsePage() {
+  const goBack = usePageBack();
   const navigate = useNavigate();
   const [me, setMe] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -128,7 +130,7 @@ function UsersBrowsePage() {
           >
             <button
               type="button"
-              onClick={() => window.history.back()}
+              onClick={goBack}
               aria-label="Kthehu"
               className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
               style={{

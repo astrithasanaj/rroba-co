@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, Check } from "lucide-react";
 import { MobileShell } from "@/components/marketplace/MobileShell";
@@ -24,6 +25,7 @@ const FOCUS_CLASS =
   "focus:outline-none focus-visible:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_35%,transparent)]";
 
 function PremiumPage() {
+  const goBack = usePageBack();
   const { t } = useTranslation();
   return (
     <MobileShell hideNav>
@@ -34,7 +36,7 @@ function PremiumPage() {
         >
           <button
             type="button"
-            onClick={() => window.history.back()}
+            onClick={goBack}
             aria-label="Kthehu"
             className={`grid place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS_CLASS}`}
             style={{

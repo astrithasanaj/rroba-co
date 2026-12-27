@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useParams, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ArrowLeft, MapPin, Handshake, Home, ChevronRight, X } from "lucide-react";
@@ -25,6 +26,7 @@ const CORAL = "var(--brand-rose)";
 
 
 function BuyPage() {
+  const goBack = usePageBack();
   const { id } = useParams({ from: "/_authenticated/buy/$id" });
   const navigate = useNavigate({ from: "/messages" });
   const queryClient = useQueryClient();
@@ -168,7 +170,7 @@ function BuyPage() {
         >
           <button
             type="button"
-            onClick={() => window.history.back()}
+            onClick={goBack}
             aria-label="Kthehu"
             className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
             style={{

@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ChevronLeft, Loader2, Sparkles, Zap, Minus, Plus } from "lucide-react";
@@ -26,6 +27,7 @@ const DIVIDER = "var(--brand-border)";
 type Kind = "feed_top" | "category_top" | "search_top";
 
 function MyPromotionsPage() {
+  const goBack = usePageBack();
   const [loading, setLoading] = useState(true);
   const [topCredits, setTopCredits] = useState(0);
   const [ppDays, setPpDays] = useState(0);
@@ -117,7 +119,7 @@ function MyPromotionsPage() {
         >
           <button
             type="button"
-            onClick={() => window.history.back()}
+            onClick={goBack}
             aria-label="Kthehu"
             className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
             style={{

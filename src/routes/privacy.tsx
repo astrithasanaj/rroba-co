@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { useTranslation } from "@/i18n";
@@ -63,6 +64,7 @@ function renderText(text: string, keyBase: string) {
 }
 
 function PrivacyPage() {
+  const goBack = usePageBack("/");
   const { language } = useTranslation();
   const doc = PRIVACY_POLICY[language] ?? PRIVACY_POLICY.sq;
 
@@ -79,10 +81,8 @@ function PrivacyPage() {
             height: 36,
           }}
           onClick={(e) => {
-            if (window.history.length > 1) {
-              e.preventDefault();
-              window.history.back();
-            }
+            e.preventDefault();
+            goBack();
           }}
         >
           <ChevronLeft size={24} color={INK} strokeWidth={1.8} />

@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useParams, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -94,6 +95,7 @@ type Balances = {
 };
 
 function PromotePage() {
+  const goBack = usePageBack();
   const { id } = useParams({ from: "/_authenticated/listing/$id/promote" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -189,7 +191,7 @@ function PromotePage() {
         >
           <button
             type="button"
-            onClick={() => window.history.back()}
+            onClick={goBack}
             aria-label="Kthehu"
             className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
             style={{

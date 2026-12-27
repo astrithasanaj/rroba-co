@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, Eye, EyeOff } from "lucide-react";
@@ -215,6 +216,7 @@ function Header({ step, onBack, title }: { step: 1 | 2 | 3; onBack: () => void; 
 }
 
 function SignupFullPage() {
+  const goBack = usePageBack();
   const navigate = useNavigate();
   const router = useRouter();
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -518,7 +520,7 @@ function SignupFullPage() {
   };
 
   const back = () => {
-    if (step === 1) window.history.back();
+    if (step === 1) goBack();
     else setStep((s) => (s === 3 ? 2 : 1));
   };
 

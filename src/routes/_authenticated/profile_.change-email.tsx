@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
@@ -17,7 +18,7 @@ const MUTED = "#8a8a8a";
 const RED = "#b33830";
 
 function ChangeEmailPage() {
-  const router = useRouter();
+  const pageBack = usePageBack("/profile?settings=main");
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -49,8 +50,7 @@ function ChangeEmailPage() {
       navigate({ to: "/profile" });
       return;
     }
-    if (window.history.length > 1) router.history.back();
-    else navigate({ to: "/profile" });
+    pageBack();
   };
 
   const verifyPassword = async () => {

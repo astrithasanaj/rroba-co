@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, Link, useHydrated, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -190,6 +191,7 @@ async function fetchThreads(me: string): Promise<ThreadView[]> {
 }
 
 function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "archive"; tab: "all" | "buy" | "sell" }) {
+  const goBack = usePageBack("/messages?view=list&tab=all");
   const navigate = useNavigate({ from: "/messages" });
   const queryClient = useQueryClient();
   const { t: tr, locale } = useTranslation();
@@ -322,7 +324,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
           style={{ backgroundColor: SURFACE, flexShrink: 0 }}
         >
           {mode === "archive" ? (
-            <BackButton label={tr("common.back")} onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, view: "list", tab }) })} />
+            <BackButton label={tr("common.back")} onClick={goBack} />
           ) : null}
           <h1 id="messages-inbox-title" style={{ color: INK }}>{title}</h1>
           {mode === "inbox" ? (
@@ -363,7 +365,7 @@ function ConversationList({ me, mode, tab }: { me: string; mode: "inbox" | "arch
                     type="button"
                     role="tab"
                     aria-selected={active}
-                    onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, tab: t, view: "list" }) })}
+                    onClick={() => navigate({ to: "/messages", replace: true, resetScroll: false, search: (prev: MessagesSearch) => ({ ...prev, tab: t, view: "list" }) })}
                     className={`messages-segment ${FOCUS_RING}`}
                     style={{
                       fontSize: "0.84375rem",
@@ -578,6 +580,7 @@ function formatTime(iso: string, locale: string, yesterday: string) {
 type ProfileResult = { id: string; name: string | null; avatar_url: string | null; username?: string | null; city?: string | null };
 
 function NewMessage({ me }: { me: string }) {
+  const goBack = usePageBack("/messages?view=list&tab=all");
   const navigate = useNavigate({ from: "/messages" });
   const { t } = useTranslation();
   const [q, setQ] = useState("");
@@ -655,7 +658,7 @@ function NewMessage({ me }: { me: string }) {
         >
           <button
             type="button"
-            onClick={() => navigate({ to: "/messages", search: (prev: MessagesSearch) => ({ ...prev, view: "list", tab: "all" }) })}
+            onClick={goBack}
             aria-label={t("common.close")}
             className={`grid h-11 w-11 place-items-center rounded-full ${FOCUS_RING}`}
             style={{ backgroundColor: CREAM_SOFT }}
@@ -728,6 +731,7 @@ function NewMessage({ me }: { me: string }) {
 type MessageRow = { id: string; sender_id: string; content: string; created_at: string };
 
 function Thread({ id, me }: { id: string; me: string }) {
+  const goBack = usePageBack("/messages?view=list&tab=all");
   const { t, locale } = useTranslation();
   const queryClient = useQueryClient();
   const [info, setInfo] = useState<{
@@ -934,7 +938,7 @@ function Thread({ id, me }: { id: string; me: string }) {
             flexShrink: 0,
           }}
         >
-          <BackButton label={t("common.back")} onClick={() => window.history.back()} />
+          <BackButton label={t("common.back")} onClick={goBack} />
           {info ? (
             <>
               <img

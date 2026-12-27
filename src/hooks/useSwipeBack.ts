@@ -1,3 +1,5 @@
+import { usePageBack } from "@/hooks/usePageBack";
+import { hasPageOrigin } from "@/lib/page-navigation";
 import { useRef, useEffect } from "react";
 
 const EDGE_THRESHOLD = 20;
@@ -9,6 +11,8 @@ const EASING = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
  * Attach the returned refs/handlers to a full-viewport wrapper.
  */
 export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
+  const goBack = usePageBack();
+  const navigating = useRef(false);
   const pageRef = useRef<HTMLDivElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -21,11 +25,21 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
   useEffect(() => {
     // If there's no history to go back to, disable.
     try {
-      canGoBack.current = window.history.length > 1;
+      canGoBack.current = hasPageOrigin(window.history.state ?? {});
     } catch {
       canGoBack.current = false;
     }
   }, []);
+
+  useEffect(() => {
+    const element = pageRef.current;
+    if (!enabled || !element) return;
+    const preventNativeScroll = (event: globalThis.TouchEvent) => {
+      if (active.current && event.cancelable) event.preventDefault();
+    };
+    element.addEventListener("touchmove", preventNativeScroll, { passive: false });
+    return () => element.removeEventListener("touchmove", preventNativeScroll);
+  }, [enabled]);
 
   const reset = () => {
     touchStartX.current = null;
@@ -34,7 +48,9 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
   };
 
   const onTouchStart = (e: React.TouchEvent) => {
-    if (!enabled || !canGoBack.current) return;
+    if (!enabled || navigating.current) return;
+    canGoBack.current = hasPageOrigin(window.history.state ?? {});
+    if (!canGoBack.current && !onBackRef.current) return;
     const touch = e.touches[0];
     if (touch.clientX > EDGE_THRESHOLD) return;
 
@@ -69,7 +85,6 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
     }
 
     if (dx < 0) return;
-    if (e.cancelable) e.preventDefault();
 
     if (pageRef.current) {
       pageRef.current.style.transform = `translateX(${dx}px)`;
@@ -96,9 +111,12 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
     if (wasActive && dx > screenWidth * COMPLETE_THRESHOLD) {
       pageRef.current.style.transform = `translateX(${screenWidth}px)`;
       if (overlayRef.current) overlayRef.current.style.opacity = "0";
+      navigating.current = true;
       window.setTimeout(() => {
         if (onBackRef.current) onBackRef.current();
-        else window.history.back();
+        else goBack();
+        navigating.current = false;
+        if (pageRef.current) pageRef.current.style.transform = "translateX(0)";
       }, 280);
     } else {
       pageRef.current.style.transform = "translateX(0)";

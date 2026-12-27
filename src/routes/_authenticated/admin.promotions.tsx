@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ArrowLeft, Loader2, Check, X } from "lucide-react";
@@ -74,6 +75,7 @@ const CREDIT_LABEL: Record<string, string> = {
 };
 
 function AdminPromotions() {
+  const goBack = usePageBack();
   const [rows, setRows] = useState<Row[]>([]);
   const [credits, setCredits] = useState<CreditRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -239,7 +241,7 @@ function AdminPromotions() {
         >
           <button
             type="button"
-            onClick={() => window.history.back()}
+            onClick={goBack}
             aria-label="Kthehu"
             className="grid place-items-center rounded-full transition-transform duration-150 active:scale-90"
             style={{

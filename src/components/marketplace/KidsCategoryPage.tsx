@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { getRouteApi } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -22,6 +23,7 @@ import "./kids-category.css";
 
 const route = getRouteApi("/search");
 export function KidsCategoryPage() {
+  const goBack = usePageBack();
   const { t } = useTranslation();
   const search = route.useSearch();
   const navigate = route.useNavigate();
@@ -32,7 +34,7 @@ export function KidsCategoryPage() {
   const shortcut = kidsShortcut(search);
   const selection = useMemo(() => kidsSelection([...(search.subs ?? []), ...(shortcut?.group ? [`femije::${shortcut.group}`] : [])]), [search.subs, shortcut?.group]);
   const update = useCallback((patch: Partial<typeof search>, replace = true) => {
-    navigate({ to: ".", replace, search: prev => ({ ...prev, ...patch, cats: [KIDS_NODE.key], g: undefined, category: undefined, tab: undefined, section: undefined }) });
+    navigate({ to: ".", replace, resetScroll: false, search: prev => ({ ...prev, ...patch, cats: [KIDS_NODE.key], g: undefined, category: undefined, tab: undefined, section: undefined }) });
   }, [navigate]);
   useEffect(() => setQ(search.q ?? ""), [search.q]);
   useEffect(() => {
@@ -101,7 +103,7 @@ export function KidsCategoryPage() {
   );
   return <MobileShell><div className="kids-category">
     <header className="kids-category-header">
-      <button className="kids-category-back" type="button" aria-label={t("common.back")} onClick={() => window.history.back()}><span><ChevronLeft size={21} strokeWidth={1.8} aria-hidden="true" /></span></button>
+      <button className="kids-category-back" type="button" aria-label={t("common.back")} onClick={goBack}><span><ChevronLeft size={21} strokeWidth={1.8} aria-hidden="true" /></span></button>
       <h1>{t("categories.femije")}</h1><div aria-hidden="true" />
     </header>
     <div className="kids-category-search">
@@ -110,11 +112,11 @@ export function KidsCategoryPage() {
       {q && <button type="button" aria-label={t("search.clear_search")} onClick={() => setQ("")}><X size={20} /></button>}
     </div>
     <nav className="kids-category-tiles" aria-label={t("search.categories_aria")}>
-      {KIDS_SHORTCUTS.map((id, index) => <button key={id} type="button" aria-pressed={shortcut?.id === id} onClick={() => update({ sc: id, subs: [], size: undefined, sizes: undefined }, false)}>
+      {KIDS_SHORTCUTS.map((id, index) => <button key={id} type="button" aria-pressed={shortcut?.id === id} onClick={() => update({ sc: id, subs: [], size: undefined, sizes: undefined })}>
         <img src={SHORTCUT_IMAGES["Fëmijë"][id]} alt="" width={240} height={240} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" /><span>{t(SHORTCUTS[id].labelKey)}</span>
       </button>)}
     </nav>
-    {shortcut && <SubcategoryTabs options={(KIDS_NODE.groups.find(group => group.label === shortcut.group)?.children ?? []).map(label => ({ key: `femije::${label}`, label }))} active={kidsProductTypes(selection).length === 1 ? `femije::${kidsProductTypes(selection)[0]}` : ""} onSelect={key => update({ subs: key ? [key] : [], size: undefined, sizes: undefined }, false)} />}
+    {shortcut && <SubcategoryTabs options={(KIDS_NODE.groups.find(group => group.label === shortcut.group)?.children ?? []).map(label => ({ key: `femije::${label}`, label }))} active={kidsProductTypes(selection).length === 1 ? `femije::${kidsProductTypes(selection)[0]}` : ""} onSelect={key => update({ subs: key ? [key] : [], size: undefined, sizes: undefined })} />}
     <div className="kids-category-filters">
       {filterButton(t("search.filter_brand"), values.brands.length, () => setBrandOpen(true))}
       {filterButton(t("search.filter_size"), input.sizes?.length ?? 0, () => setSizeOpen(true), true)}

@@ -1,3 +1,4 @@
+import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Heart, MessageCircle, Tag, Loader2, CheckCircle2, UserPlus, Bell, Bookmark } from "lucide-react";
@@ -65,6 +66,7 @@ function formatNotifTime(iso: string, t: (k: string, p?: Record<string, string |
 }
 
 function NotificationsPage() {
+  const goBack = usePageBack();
   const navigate = useNavigate();
   const { t } = useTranslation();
   const inbox = useNotificationInbox();
@@ -148,7 +150,7 @@ function NotificationsPage() {
       >
         <button
           type="button"
-          onClick={() => window.history.back()}
+          onClick={goBack}
           aria-label={t("common.back")}
           className={`grid h-11 w-11 place-items-center rounded-full transition-transform duration-150 active:scale-[0.97] ${FOCUS_RING}`}
           >
