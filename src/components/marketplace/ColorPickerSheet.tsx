@@ -1,3 +1,4 @@
+import { useSheetBack } from "./useSheetBack";
 import { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 
@@ -45,6 +46,7 @@ export function ColorPickerSheet({
   value: string[];
   onChange: (v: string[]) => void;
 }) {
+  useSheetBack(open, onOpenChange);
   const [selected, setSelected] = useState<string[]>([]);
 
   useEffect(() => {

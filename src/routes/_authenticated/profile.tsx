@@ -1381,6 +1381,7 @@ function SettingsSheet({
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [profileDirty, setProfileDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  useSheetBack(confirmLogout, setConfirmLogout);
 
   useEffect(() => {
     if (open) {
@@ -1400,8 +1401,10 @@ function SettingsSheet({
   };
 
   useBlocker({
-    shouldBlockFn: () => {
-      if (open && view === "profile" && profileDirty) { setConfirmDiscard(true); return true; }
+    shouldBlockFn: ({ current, next }) => {
+      const nextSettings = "settings" in next.search ? next.search.settings : undefined;
+      const leavesEditor = next.pathname !== current.pathname || nextSettings !== "profile";
+      if (open && view === "profile" && profileDirty && leavesEditor) { setConfirmDiscard(!confirmDiscard); return true; }
       return false;
     },
     enableBeforeUnload: open && profileDirty,
@@ -1871,6 +1874,7 @@ function ProfileForm({
   const [uploading, setUploading] = useState(false);
   const [removePhotoOpen, setRemovePhotoOpen] = useState(false);
   const [removingPhoto, setRemovingPhoto] = useState(false);
+  useSheetBack(removePhotoOpen, setRemovePhotoOpen, () => !removingPhoto);
 
   useEffect(() => {
     setName(profile?.name ?? "");

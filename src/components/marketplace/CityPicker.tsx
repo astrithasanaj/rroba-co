@@ -1,3 +1,4 @@
+import { useSheetBack } from "./useSheetBack";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, MapPin } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -37,6 +38,7 @@ export function CityPicker({
 }: CityPickerProps) {
   const { cities, loading } = useCities();
   const [open, setOpen] = useState(false);
+  useSheetBack(open, setOpen);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [listMaxHeight, setListMaxHeight] = useState<number>(320);
 

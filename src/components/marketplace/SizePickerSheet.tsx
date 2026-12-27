@@ -1,3 +1,4 @@
+import { useSheetBack } from "./useSheetBack";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, Ruler, ChevronDown } from "lucide-react";
 
@@ -243,6 +244,7 @@ export function SizePickerSheet({
   onChange: (v: string) => void;
   kind: SizeKind;
 }) {
+  useSheetBack(open, onOpenChange);
   const options = getOptions(kind);
   const guide = getGuide(kind);
   const [guideOpen, setGuideOpen] = useState(true);

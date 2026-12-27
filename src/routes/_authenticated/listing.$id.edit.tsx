@@ -1,3 +1,4 @@
+import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -193,6 +194,10 @@ function EditListingPage() {
   const { t } = useTranslation();
   const [colorSheet, setColorSheet] = useState(false);
   const [catSheet, setCatSheet] = useState<null | "category" | "gender" | "subcategory">(null);
+
+  useSheetBack(brandSheet, setBrandSheet);
+  useSheetBack(catSheet !== null, open => { if (!open) setCatSheet(null); });
+  const cancelNavigation = useSheetBack(confirmCancel, setConfirmCancel);
 
   useEffect(() => {
     (async () => {
@@ -1009,7 +1014,7 @@ function EditListingPage() {
                 Kthehu
               </AlertDialogCancel>
               <AlertDialogAction
-                onClick={goBack}
+                onClick={event => { event.preventDefault(); cancelNavigation.close(goBack); }}
                 className={`rounded-full ${FOCUS_CLASS}`}
                 style={{ background: CORAL_GRADIENT, color: OVERLAY_GLYPH }}
               >

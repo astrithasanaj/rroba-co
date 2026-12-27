@@ -1,3 +1,4 @@
+import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useParams, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -65,6 +66,10 @@ function ManageListingPage() {
     avatar_url: string | null;
   } | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  useSheetBack(priceOpen, setPriceOpen, () => !savingPrice);
+  const soldNavigation = useSheetBack(confirmSold, setConfirmSold, () => !working);
+  const deleteNavigation = useSheetBack(confirmDelete, setConfirmDelete, () => !working);
+  const buyerNavigation = useSheetBack(buyerPickerOpen, setBuyerPickerOpen, () => !working);
 
   const load = async () => {
     setLoading(true);
@@ -194,8 +199,7 @@ function ManageListingPage() {
       buyerIds.map((bid) => byId.get(bid) ?? { id: bid, name: null, avatar_url: null }),
     );
     setWorking(false);
-    setConfirmSold(false);
-    setBuyerPickerOpen(true);
+    soldNavigation.close(() => setBuyerPickerOpen(true));
   };
 
   const confirmBuyerAndSold = async (buyer: {
@@ -224,10 +228,8 @@ function ManageListingPage() {
       return;
     }
 
-    setBuyerPickerOpen(false);
     toast.success("Artikulli u shënua si i shitur"); syncSoldState();
-    setRateBuyer(buyer);
-    setReviewOpen(true);
+    buyerNavigation.close(() => { setRateBuyer(buyer); setReviewOpen(true); });
     load();
   };
 
@@ -241,8 +243,7 @@ function ManageListingPage() {
       const { error } = await supabase.from("listings").delete().eq("id", id);
       if (error) throw error;
       toast.success("Artikulli u fshi.");
-      setConfirmDelete(false);
-      navigate({ to: "/profile" });
+      deleteNavigation.close(() => navigate({ to: "/profile" }));
     } catch (e) {
       toast.error("Diçka shkoi keq. Provo sërish.");
     } finally {

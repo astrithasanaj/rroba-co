@@ -1,3 +1,4 @@
+import { useSheetBack } from "./useSheetBack";
 import { useEffect, useState } from "react";
 import { Loader2, Star, X } from "lucide-react";
 import { toast } from "sonner";
@@ -57,6 +58,7 @@ export function RatingsDialog({
   currentUserId: string | null;
   sellerName: string;
 }) {
+  useSheetBack(open, onOpenChange);
   const [ratings, setRatings] = useState<RatingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [stars, setStars] = useState(0);

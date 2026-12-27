@@ -1,3 +1,4 @@
+import { useSheetBack } from "./useSheetBack";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -74,6 +75,7 @@ export function NewListingDialog({
   onOpenChange: (v: boolean) => void;
   userId: string;
 }) {
+  useSheetBack(open, onOpenChange);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<PendingImage[]>([]);
   const [title, setTitle] = useState("");

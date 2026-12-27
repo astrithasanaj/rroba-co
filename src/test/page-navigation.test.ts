@@ -1,6 +1,6 @@
 import { createMemoryHistory } from "@tanstack/history";
 import { describe, expect, it, vi } from "vitest";
-import { backOnePage, hasPageOrigin, installPageHistory, pageFallback, safePageHref, isSearchResultsHref } from "@/lib/page-navigation";
+import { backOnePage, hasPageOrigin, installPageHistory, pageFallback, safePageHref, isSearchResultsHref, safeBackDestination } from "@/lib/page-navigation";
 
 const historyFor = (href = "/") => {
   const history = createMemoryHistory({ initialEntries: [href] });
@@ -83,6 +83,7 @@ describe("one back per logical screen", () => {
     const h = historyFor("/product/a"); backOnePage(h, pageFallback("/product/a"));
     expect(h.location.href).toBe("/search"); expect(h.length).toBe(1);
   });
+  it.each([["/product/a", "/auth/callback", false], ["/profile", "/reset-password", false], ["/auth/login", "/auth", true], ["/search", "/", true], ["/search", "https://example.com", false]])("validates browser-back destination from %s to %s", (current, next, allowed) => expect(safeBackDestination(current, next)).toBe(allowed));
   it("preserves legitimate back navigation within the active auth flow", () => {
     const h = historyFor("/auth"); h.push("/auth/login");
     backOnePage(h, "/"); expect(h.location.href).toBe("/auth");

@@ -10,10 +10,12 @@ type SheetHistoryState = Record<string, unknown> & { [MARKER]?: string };
  * sheet first; closing it with X, Escape or the backdrop consumes that entry.
  * Nested sheets are safe: a parent stays open when its child is dismissed.
  */
-export function useSheetBack(open: boolean, onOpenChange: (open: boolean) => void) {
+export function useSheetBack(open: boolean, onOpenChange: (open: boolean) => void, canClose: () => boolean = () => true) {
   const { history } = useRouter();
   const mounted = useRef(false);
   const closing = useRef(false);
+  const canCloseRef = useRef(canClose);
+  canCloseRef.current = canClose;
   const callbackRef = useRef(onOpenChange);
   callbackRef.current = onOpenChange;
   const tokenRef = useRef<string | null>(null);
@@ -42,8 +44,10 @@ export function useSheetBack(open: boolean, onOpenChange: (open: boolean) => voi
       afterCloseRef.current = null;
       queueMicrotask(() => afterClose?.());
     };
+    const unblock = history.block({ blockerFn: ({ action }) => action === "BACK" && history.location.state[MARKER] === token && !canCloseRef.current() });
     window.addEventListener("popstate", onPopState);
     return () => {
+      unblock();
       window.removeEventListener("popstate", onPopState);
       mounted.current = false;
       queueMicrotask(() => {
@@ -55,7 +59,7 @@ export function useSheetBack(open: boolean, onOpenChange: (open: boolean) => voi
   }, [open, history]);
 
   const close = useCallback((afterClose?: () => void) => {
-    if (closing.current) return;
+    if (closing.current || !canCloseRef.current()) return;
     const token = tokenRef.current;
     const state = (window.history.state ?? {}) as SheetHistoryState;
     if (token && state[MARKER] === token) {

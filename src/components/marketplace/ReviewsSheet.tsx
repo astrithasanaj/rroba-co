@@ -120,6 +120,7 @@ export function ReviewsSheet({
 
   // Rate flow
   const [rateOpen, setRateOpen] = useState(!!initialRateOpen);
+  useSheetBack(open && rateOpen, setRateOpen);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);

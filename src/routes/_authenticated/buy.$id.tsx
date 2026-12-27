@@ -1,3 +1,4 @@
+import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useParams, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -49,6 +50,8 @@ function BuyPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [offerAmount, setOfferAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  useSheetBack(offerOpen, setOfferOpen, () => !submitting);
+  const confirmationNavigation = useSheetBack(confirmOpen, setConfirmOpen, () => !submitting);
 
   useEffect(() => {
     getCurrentUserId().then((id) => setMe(id));
@@ -145,9 +148,8 @@ function BuyPage() {
       content,
     });
     setSubmitting(false);
-    setConfirmOpen(false);
     toast.success("Kërkesa u dërgua te shitësi");
-    navigate({ to: "/messages", search: (prev: { thread: string | undefined; view: "list" | "archive" | "new"; tab: "all" | "buy" | "sell" }) => ({ ...prev, thread: convId }) });
+    confirmationNavigation.close(() => navigate({ to: "/messages", search: (prev: { thread: string | undefined; view: "list" | "archive" | "new"; tab: "all" | "buy" | "sell" }) => ({ ...prev, thread: convId }) }));
   };
 
   if (!listing) {

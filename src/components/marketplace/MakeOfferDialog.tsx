@@ -1,3 +1,4 @@
+import { useSheetBack } from "./useSheetBack";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,6 +29,7 @@ export function MakeOfferDialog({
   buyerId: string | null;
   listingPrice: number;
 }) {
+  const navigation = useSheetBack(open, onOpenChange);
   const navigate = useNavigate();
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -36,7 +38,7 @@ export function MakeOfferDialog({
 
   const submit = async () => {
     if (!buyerId) {
-      navigate({ to: "/auth" });
+      navigation.close(() => navigate({ to: "/auth" }));
       return;
     }
     if (buyerId === sellerId) {

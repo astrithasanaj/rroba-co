@@ -28,10 +28,13 @@ export function pageFallback(pathname: string): string {
   return "/";
 }
 
+export function safeBackDestination(currentHref: string, nextHref: string): boolean {
+  return safePageHref(nextHref) || (/^\/auth(?:\/|\?|$)/.test(currentHref) && /^\/auth(?:\/|\?|$)/.test(nextHref));
+}
+
 export function hasPageOrigin(state: HistoryState & { __TSR_index?: number }, currentHref?: string): boolean {
   const origin = state.__rrobaPreviousPage;
-  const activeAuthFlow = currentHref?.startsWith("/auth") && /^\/auth(?:\/|\?|$)/.test(origin?.href ?? "");
-  return !!origin && (safePageHref(origin.href) || Boolean(activeAuthFlow)) && origin.index === (state.__TSR_index ?? 0) - 1;
+  return !!origin && safeBackDestination(currentHref ?? "", origin.href) && origin.index === (state.__TSR_index ?? 0) - 1;
 }
 
 /** Empty UI after clearing filters is still the same logical results screen. */
@@ -50,6 +53,14 @@ export function isSearchResultsHref(href: string): boolean {
 
 /** Annotate the existing history entries, never maintain another stack or skip entries. */
 export function installPageHistory(history: RouterHistory) {
+  history.block({
+    enableBeforeUnload: false,
+    blockerFn: ({ action, currentLocation, nextLocation }) => {
+      if (action !== "BACK" || safeBackDestination(currentLocation.href, nextLocation.href)) return false;
+      queueMicrotask(() => history.replace(pageFallback(currentLocation.pathname), {}, { ignoreBlocker: true }));
+      return true;
+    },
+  });
   const push = history.push.bind(history);
   const replace = history.replace.bind(history);
   history.push = (href, state, options) => {
