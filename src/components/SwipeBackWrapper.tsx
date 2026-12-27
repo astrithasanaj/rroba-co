@@ -21,7 +21,7 @@ export function SwipeBackWrapper({
   className,
   onBack,
 }: SwipeBackWrapperProps) {
-  const { pageRef, overlayRef, onTouchStart, onTouchMove, onTouchEnd } =
+  const { pageRef, overlayRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel } =
     useSwipeBack(enabled, onBack);
 
   return (
@@ -45,6 +45,7 @@ export function SwipeBackWrapper({
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchCancel}
         className={`rroba-swipe-page ${className ?? ""}`}
         style={{
           position: "relative",

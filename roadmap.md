@@ -1,8 +1,8 @@
 # Current work
 
-- [ ] Apply delayed visual loading and exact-identity content preservation; verify regressions.
-- [ ] Correct cached image readiness without changing photo sources; verify return navigation.
-- [ ] Correct swipe cancellation, timing and Reduce Motion; verify existing history.
+- [x] Apply delayed visual loading and exact-identity content preservation; verify slow/fast responses, filters and profile changes.
+- [x] Correct cached image readiness without changing photo sources; verify Home/detail returns and 4:5 contain.
+- [x] Correct swipe cancellation, timing and Reduce Motion; verify existing history, long-list scroll and all 294 unit tests.
 - [ ] Confirm native Despia transition ownership before larger changes; waits on native configuration/device confirmation.
 
 - [x] Inspect existing sports assignments; no customer listing needs reassignment.

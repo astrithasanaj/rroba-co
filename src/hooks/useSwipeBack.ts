@@ -1,9 +1,9 @@
+import { swipeCompletes, swipeSettleDuration } from "@/lib/swipe-lifecycle";
 import { usePageBack } from "@/hooks/usePageBack";
 import { hasPageOrigin } from "@/lib/page-navigation";
 import { useRef, useEffect } from "react";
 
 const EDGE_THRESHOLD = 20;
-const COMPLETE_THRESHOLD = 0.4;
 const EASING = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 
 /**
@@ -13,6 +13,9 @@ const EASING = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
   const goBack = usePageBack();
   const navigating = useRef(false);
+  const reducedMotion = useRef(false);
+  const completionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(completionTimer.current), []);
   const pageRef = useRef<HTMLDivElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const touchStartX = useRef<number | null>(null);
@@ -52,6 +55,8 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
     canGoBack.current = hasPageOrigin(window.history.state ?? {});
     if (!canGoBack.current && !onBackRef.current) return;
     const touch = e.touches[0];
+    if (!touch) return;
+    reducedMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (touch.clientX > EDGE_THRESHOLD) return;
 
     const target = e.target as HTMLElement | null;
@@ -72,8 +77,10 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
 
   const onTouchMove = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return;
-    const dx = e.touches[0].clientX - touchStartX.current;
-    const dy = e.touches[0].clientY - (touchStartY.current ?? 0);
+    const touch = e.touches[0];
+    if (!touch) return;
+    const dx = touch.clientX - touchStartX.current;
+    const dy = touch.clientY - (touchStartY.current ?? 0);
 
     if (!active.current) {
       if (Math.abs(dy) > Math.abs(dx)) {
@@ -84,7 +91,7 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
       active.current = true;
     }
 
-    if (dx < 0) return;
+    if (dx < 0 || reducedMotion.current) return;
 
     if (pageRef.current) {
       pageRef.current.style.transform = `translateX(${dx}px)`;
@@ -97,32 +104,46 @@ export function useSwipeBack(enabled: boolean = true, onBack?: () => void) {
 
   const onTouchEnd = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
+    const touch = e.changedTouches[0];
+    if (!touch) { onTouchCancel(); return; }
+    const dx = touch.clientX - touchStartX.current;
     const screenWidth = window.innerWidth;
     const wasActive = active.current;
     reset();
 
     if (!pageRef.current) return;
-    pageRef.current.style.transition = `transform 300ms ${EASING}`;
+    const duration = swipeSettleDuration(reducedMotion.current);
+    pageRef.current.style.transition = duration ? `transform ${duration}ms ${EASING}` : "none";
     if (overlayRef.current) {
-      overlayRef.current.style.transition = `opacity 300ms ${EASING}`;
+      overlayRef.current.style.transition = duration ? `opacity ${duration}ms ${EASING}` : "none";
     }
 
-    if (wasActive && dx > screenWidth * COMPLETE_THRESHOLD) {
-      pageRef.current.style.transform = `translateX(${screenWidth}px)`;
+    if (swipeCompletes(wasActive, dx, screenWidth)) {
+      if (!reducedMotion.current) pageRef.current.style.transform = `translateX(${screenWidth}px)`;
       if (overlayRef.current) overlayRef.current.style.opacity = "0";
       navigating.current = true;
-      window.setTimeout(() => {
+      const finish = () => {
         if (onBackRef.current) onBackRef.current();
         else goBack();
         navigating.current = false;
-        if (pageRef.current) pageRef.current.style.transform = "translateX(0)";
-      }, 280);
+        if (pageRef.current) { pageRef.current.style.transition = "none"; pageRef.current.style.transform = "translateX(0)"; }
+        if (overlayRef.current) { overlayRef.current.style.transition = "none"; overlayRef.current.style.opacity = "0.4"; }
+      };
+      if (duration === 0) finish();
+      else completionTimer.current = setTimeout(finish, duration);
     } else {
       pageRef.current.style.transform = "translateX(0)";
       if (overlayRef.current) overlayRef.current.style.opacity = "0.4";
     }
   };
 
-  return { pageRef, overlayRef, onTouchStart, onTouchMove, onTouchEnd };
+  const onTouchCancel = () => {
+    clearTimeout(completionTimer.current);
+    navigating.current = false;
+    reset();
+    if (pageRef.current) { pageRef.current.style.transition = "none"; pageRef.current.style.transform = "translateX(0)"; }
+    if (overlayRef.current) { overlayRef.current.style.transition = "none"; overlayRef.current.style.opacity = "0.4"; }
+  };
+
+  return { pageRef, overlayRef, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel };
 }
