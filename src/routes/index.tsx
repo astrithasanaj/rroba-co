@@ -633,7 +633,7 @@ function CategoryCarousel() {
             k === "elektronik" ||
             k === "hobi";
           const linkProps = hasGender
-            ? ({ to: "/category/$slug/choose-gender", params: { slug: key } } as const)
+            ? ({ to: "/search", search: { cats: [key] } } as const)
             : hasSubcategory
               ? ({ to: "/category/$slug/subcategory", params: { slug: key } } as const)
               : ({

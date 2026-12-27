@@ -1,5 +1,7 @@
 # Current work
 
+- [x] Verify all seven Home category destinations in both languages and session states; bypass only the two legacy gender-choice redirects.
+
 - [x] Add local non-destructive 4:5 photo editing, stable photo identities, and thumbnail/editor integration without changing camera/publishing.
 - [x] Verify export framing, independent edits/cover/delete/back, five phone sizes, both languages, tests/typecheck/build, and deliver screenshots/report.
 - [ ] Verify real HEIC and native pinch/pan on physical TestFlight; waits on device access and a genuine iPhone HEIC sample.
