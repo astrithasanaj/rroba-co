@@ -41,6 +41,7 @@ function Favorites() {
   }, []);
 
   useEffect(() => {
+    setState("loading");
     let active = true;
     (async () => {
       try {
@@ -110,7 +111,7 @@ function Favorites() {
         </span>
       </header>
 
-      {state === "loading" && itemsQuery.data === undefined ? (
+      {state !== "error" && itemsQuery.data === undefined ? (
         <DelayedLoading><div
           role="status"
           aria-live="polite"

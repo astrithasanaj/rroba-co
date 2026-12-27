@@ -527,9 +527,10 @@ function SearchPage() {
     staleTime: 30_000,
     queryFn: () => countListings({ ...filterInput, brandIndex }),
   });
-  const results: ListingView[] = resultsQuery.data ?? [];
+  const waitingForSearch = q.trim() !== debouncedQ;
+  const results: ListingView[] = waitingForSearch ? [] : resultsQuery.data ?? [];
   const totalResults = resultCountQuery.data;
-  const loading = resultsQuery.data === undefined;
+  const loading = waitingForSearch || resultsQuery.data === undefined;
   const refreshing = resultsQuery.isFetching;
 
   // Profile + brand search, kept intact from the previous Explore implementation.
@@ -833,14 +834,14 @@ function SearchPage() {
             <section className="mt-6 px-[14px]">
               <h2 className="text-[20px] font-semibold" style={{ color: INK }}>{t("search.new_arrivals")}</h2>
             </section>
-            <ResultsSection key={JSON.stringify([filterInput, brandVariants, section, sort])} loading={loading} refreshing={refreshing} results={results} total={totalResults} canClear={false} onClear={clearAllFilters} />
+            <ResultsSection key={JSON.stringify([q.trim(), filterInput, brandVariants, section, sort])} loading={loading} refreshing={refreshing} results={results} total={totalResults} canClear={false} onClear={clearAllFilters} />
           </>
         ) : hasQuery ? (
           <>
             {quickFilters}
             {activeChips}
             <div className="px-[14px]"><TabBar tab={tab} setTab={setTab} /></div>
-            <TabbedResults key={JSON.stringify([filterInput, brandVariants, section, sort])} tab={tab} loading={loading} refreshing={refreshing} canClear={canClear} onClear={clearAllFilters} profileLoading={profileLoading || profileResultQ !== q} results={results} total={totalResults} profiles={profileResultQ === q ? profileResults : []} profileCounts={profileResultQ === q ? profileCounts : {}} followingSet={followingSet} me={me} onToggleFollow={toggleFollow} brands={brandMatches} matchedCategories={matchedCategories} onPickBrand={pickSuggestedBrand} onPickCategory={pickCategoryCard} />
+            <TabbedResults key={JSON.stringify([q.trim(), filterInput, brandVariants, section, sort])} tab={tab} loading={loading} refreshing={refreshing} canClear={canClear} onClear={clearAllFilters} profileLoading={profileLoading || profileResultQ !== q} results={results} total={totalResults} profiles={profileResultQ === q ? profileResults : []} profileCounts={profileResultQ === q ? profileCounts : {}} followingSet={followingSet} me={me} onToggleFollow={toggleFollow} brands={brandMatches} matchedCategories={matchedCategories} onPickBrand={pickSuggestedBrand} onPickCategory={pickCategoryCard} />
           </>
         ) : (
           <>
@@ -848,7 +849,7 @@ function SearchPage() {
             {isCategoryView && subcategoryOptions.length > 0 && <SubcategoryTabs options={subcategoryOptions} active={activeSubcategory} onSelect={selectSubcategory} />}
             {quickFilters}
             {activeChips}
-            <ResultsSection key={JSON.stringify([filterInput, brandVariants, section, sort])} loading={loading} refreshing={refreshing} results={results} total={totalResults} canClear={canClear} onClear={clearAllFilters} showCount={isCategoryView || canClear} />
+            <ResultsSection key={JSON.stringify([q.trim(), filterInput, brandVariants, section, sort])} loading={loading} refreshing={refreshing} results={results} total={totalResults} canClear={canClear} onClear={clearAllFilters} showCount={isCategoryView || canClear} />
           </>
         )}
       </div>
