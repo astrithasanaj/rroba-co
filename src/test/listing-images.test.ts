@@ -12,6 +12,16 @@ beforeEach(() => {
 });
 
 describe("Non-cropping product image delivery", () => {
+  it("uses first stored image as cover for every shared feed hydration mode after reorder", async () => {
+    const { hydrateListings } = await import("@/lib/listings");
+    const row = { id: "listing", user_id: "owner", title: "Reordered", price: 10, image_paths: ["c.webp", "a.webp", "b.webp"] } as Parameters<typeof hydrateListings>[0][number];
+    const cards = await hydrateListings([row], { mode: "cover", thumbnail: true });
+    expect(cards[0]?.coverUrl).toBe("thumb:c.webp");
+    expect(cards[0]?.image_paths).toEqual(["c.webp", "a.webp", "b.webp"]);
+    const details = await hydrateListings([row]);
+    expect(details[0]?.coverUrl).toBe("original:c.webp");
+    expect(details[0]?.imageUrls).toEqual(["original:c.webp", "original:a.webp", "original:b.webp"]);
+  });
   it("requests 400×500 contain thumbnails without changing signed URL lifetime", async () => {
     const { signPaths } = await import("@/lib/listings");
     await signPaths(["coat.webp"], { thumbnail: true });

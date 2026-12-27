@@ -44,6 +44,9 @@
 }
 
 :root {
+  --photo-error-background: oklch(0.9694101 0.015168 12.42188); /* #FFF1F2 */
+  --photo-error-border: oklch(0.7863605 0.081431 9.384707); /* #E8A4AE */
+  --photo-error-foreground: oklch(0.3787863 0.130364 16.89777);
   /* Despia injects this on the document root; do not redefine its variables.
      A zero WebKit env value does not override a supplied native inset. */
   --rroba-safe-top: var(--safe-area-top, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));

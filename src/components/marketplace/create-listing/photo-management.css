@@ -1,0 +1,26 @@
+.photo-upload-notice {
+  display: flex; align-items: flex-start; gap: 8px; margin-top: 14px;
+  padding: 13px; border: 1px solid var(--photo-error-border); border-radius: 12px;
+  background: var(--photo-error-background); color: var(--photo-error-foreground);
+}
+.photo-upload-notice > svg { flex-shrink: 0; margin-top: 2px; }
+.photo-upload-notice p.photo-upload-notice-title { font-size: 14px; font-weight: 600; line-height: 19px; }
+.photo-upload-notice p.photo-upload-notice-description { margin-top: 3px; font-size: 13px; font-weight: 400; line-height: 18px; }
+.photo-upload-dismiss { display: grid; place-items: center; min-width: 44px; height: 44px; margin: -10px -10px -10px 0; }
+.photo-management { --photo-width: 84px; --photo-height: 105px; }
+.photo-management[data-large="true"], .photo-thumbnail-lifted[data-large="true"] { --photo-width: 100px; --photo-height: 125px; }
+.photo-strip { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0; overscroll-behavior-x: contain; }
+.photo-thumbnail, .photo-add { position: relative; flex-shrink: 0; width: var(--photo-width, 84px); height: var(--photo-height, 105px); border-radius: 12px; background: var(--muted); }
+.photo-thumbnail { isolation: isolate; }
+.photo-thumbnail-edit { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; user-select: none; cursor: grab; }
+.photo-thumbnail img { width: 100%; height: 100%; object-fit: contain; background: var(--background); border-radius: inherit; pointer-events: none; user-select: none; }
+.photo-thumbnail[data-dragging="true"] { outline: 1px dashed var(--primary); background: color-mix(in oklab, var(--primary) 8%, var(--background)); }
+.photo-thumbnail[data-dragging="true"] > * { opacity: 0; }
+.photo-thumbnail-lifted { transform: scale(1.05); outline: 1px solid color-mix(in oklab, var(--primary) 30%, transparent); box-shadow: 0 8px 22px color-mix(in oklab, var(--foreground) 22%, transparent); cursor: grabbing; }
+.photo-thumbnail-delete { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: flex; justify-content: flex-end; align-items: flex-start; padding: 5px; }
+.photo-thumbnail-delete span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(8px); color: var(--foreground); }
+.photo-add { display: grid; place-items: center; color: var(--muted-foreground); }
+.photo-thumbnail-edit:focus-visible, .photo-add:focus-visible, .photo-thumbnail-delete:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .photo-thumbnail { transition: none !important; } }
+
+.photo-management-instructions p { font-size: 13px; font-weight: 400; line-height: 18px; }

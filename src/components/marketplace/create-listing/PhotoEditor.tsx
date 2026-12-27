@@ -13,10 +13,9 @@ type Props = {
   onCancel: () => void;
   onSave: (file: File, edit: PhotoEdit) => void;
   onDelete: () => void;
-  onMain: () => void;
 };
 
-export default function PhotoEditor({ photo, isMain, onCancel, onSave, onDelete, onMain }: Props) {
+export default function PhotoEditor({ photo, isMain, onCancel, onSave, onDelete }: Props) {
   const { t } = useTranslation();
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(photo.edit?.zoom ?? 1);
@@ -133,7 +132,6 @@ export default function PhotoEditor({ photo, isMain, onCancel, onSave, onDelete,
             </div>
             <footer className="photo-editor-footer">
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-              {!isMain && <button className="photo-editor-main" disabled={busy} onClick={onMain}>{t("create.photo_set_main")}</button>}
               <button className="photo-editor-done" disabled={busy || !ready} aria-busy={busy} onClick={() => void done()}>{busy && <Loader2 size={18} className="animate-spin" />}{t("create.photo_done")}</button>
               <button className="photo-editor-delete" disabled={busy} onClick={onDelete}>{t("create.photo_delete")}</button>
             </footer>

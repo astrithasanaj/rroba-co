@@ -1,8 +1,12 @@
 # Current work
 
+- [x] Implement shared create/edit photo controls, inline errors and stable hold-to-reorder.
+- [x] Verify real browser taps/drags, errors, saved order and deliver requested screenshots/report; 14 groups, 279 tests and production build passed.
+- [ ] Verify physical iPhone/Despia/TestFlight photo gestures; waits on native device access.
+
 - [x] Audit action-driven history and reproduce ten category actions before correction.
 - [x] Correct logical transitions, local replacements, modal history, direct-link fallbacks and preserved page state.
-- [ ] Run actual browser regressions and automated tests; deliver detailed navigation report without publishing.
+- [x] Run actual browser regressions and automated tests; eighteen navigation groups passed without publishing.
 - [ ] Verify physical iPhone/Despia/TestFlight back gestures; waits on native device access.
 
 - [x] Audit and correct the shared selling catalogue, aliases, product-aware recommendations and account-private recent brands.

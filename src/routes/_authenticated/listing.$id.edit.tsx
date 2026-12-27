@@ -1,8 +1,14 @@
+import { ClientOnly } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { PhotoStrip } from "@/components/marketplace/create-listing/PhotoStrip";
+import { PhotoUploadNotice, PhotoInstructions } from "@/components/marketplace/create-listing/PhotoUploadNotice";
+import { LISTING_PHOTO_LIMITS, prepareListingPhotos, reorderPhotos, type PhotoFailures } from "@/components/marketplace/create-listing/photo-management";
+import { releasePhoto, type PendingImage, type PhotoEdit } from "@/components/marketplace/create-listing/photo-editing";
 import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import { usePageBack } from "@/hooks/usePageBack";
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Loader2, Pencil, X, Grid3x3, Plus } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Camera, Images, Loader2, X, Grid3x3 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { CityPicker } from "@/components/marketplace/CityPicker";
@@ -29,6 +35,7 @@ import { SwipeBackWrapper } from "@/components/SwipeBackWrapper";
 import { compressImage, PRODUCT_IMAGE_OPTIONS } from "@/utils/compressImage";
 
 export const Route = createFileRoute("/_authenticated/listing/$id/edit")({
+  head: () => ({ meta: [{ title: "Edit listing · Rroba" }, { name: "description", content: "Edit your listing and manage its photos on Rroba." }, { property: "og:title", content: "Edit listing · Rroba" }, { property: "og:description", content: "Manage your listing on Rroba." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: () => (
     <SwipeBackWrapper>
       <EditListingPage />
@@ -49,18 +56,8 @@ const FOCUS_CLASS = "focus:outline-none focus-visible:shadow-[0_0_0_3px_color-mi
 const SAFE_BOTTOM = "calc(1.5rem + env(safe-area-inset-bottom))";
 const OVERLAY_GLYPH = "#ffffff"; // intentional white glyph on dark/gradient badges & CTAs
 const OVERLAY_MUTED = "rgba(255,255,255,0.72)"; // muted glyph on gradient (condition subtitle)
-const OVERLAY_SCRIM = "rgba(0,0,0,0.6)"; // scrim behind delete/edit icons on images
-
-const MAX_PHOTOS = 8;
-const ALLOWED: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  // HEIC/HEIF from iOS: normalized to JPEG by compressImage() via heic2any before upload.
-  "image/heic": "heic",
-  "image/heif": "heif",
-};
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_PHOTOS = LISTING_PHOTO_LIMITS.count;
+const PhotoEditor = lazy(() => import("@/components/marketplace/create-listing/PhotoEditor"));
 
 const CONDITIONS = [
   { value: "I ri", subtitle: "Kurrë i përdorur" },
@@ -155,8 +152,8 @@ function getSubcategories(category: string, gender: string): string[] {
 // City list moved to DB — see CityPicker/useCities
 const DELIVERY = ["Takim", "Dorëzim në shtëpi"];
 
-type ExistingPhoto = { kind: "existing"; path: string; url: string };
-type NewPhoto = { kind: "new"; file: File; previewUrl: string; mime: string };
+type ExistingPhoto = { kind: "existing"; id: string; path: string; url: string; source?: PendingImage };
+type NewPhoto = PendingImage & { kind: "new" };
 type Photo = ExistingPhoto | NewPhoto;
 
 function EditListingPage() {
@@ -165,14 +162,22 @@ function EditListingPage() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
-  const replaceIdxRef = useRef<number | null>(null);
-  const replaceRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
+  const processingRef = useRef(false);
+  const [processing, setProcessing] = useState(false);
+  const [photoFailures, setPhotoFailures] = useState<PhotoFailures>({});
+  const [editorId, setEditorId] = useState<string | null>(null);
+  const editorNavigation = useSheetBack(editorId !== null, open => { if (!open) setEditorId(null); });
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => { photosRef.current.forEach(photo => { if (photo.kind === "new") releasePhoto(photo); else if (photo.source) releasePhoto(photo.source); }); }, []);
   const [removedPaths, setRemovedPaths] = useState<string[]>([]);
 
   const [catCategory, setCatCategory] = useState("");
@@ -216,6 +221,7 @@ function EditListingPage() {
       setPhotos(
         paths.map<Photo>((p) => ({
           kind: "existing",
+          id: crypto.randomUUID(),
           path: p,
           url: /^https?:\/\//i.test(p) ? p : (map[p] ?? ""),
         })),
@@ -251,78 +257,63 @@ function EditListingPage() {
   const sizeKind = resolveSizeKind(catCategory, catGender, catSub);
   const sizeHidden = sizeKindHidden(sizeKind);
 
-  const addPhotos = (files: FileList) => {
-    const remaining = MAX_PHOTOS - photos.length;
-    const added: NewPhoto[] = [];
-    for (const file of Array.from(files).slice(0, remaining)) {
-      // Same iOS/Safari fallback as sell.tsx: some devices report empty MIME
-      // for HEIC/HEIF — accept by extension so compressImage() can normalize.
-      const isHeicByName = /\.(heic|heif)$/i.test(file.name);
-      if (!ALLOWED[file.type] && !isHeicByName) {
-        toast.error(`${file.name}: format i palejuar`);
-        continue;
-      }
-      if (file.size === 0 || file.size > MAX_BYTES) {
-        toast.error(`${file.name}: madhësi e palejuar (maks 10MB)`);
-        continue;
-      }
-      added.push({ kind: "new", file, previewUrl: URL.createObjectURL(file), mime: file.type });
+  const onPickAdd = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length || processingRef.current) return;
+    processingRef.current = true;
+    setProcessing(true);
+    try {
+      const { added, failures } = await prepareListingPhotos(files, MAX_PHOTOS - photosRef.current.length);
+      setPhotos(prev => [...prev, ...added.map(photo => ({ ...photo, kind: "new" as const }))]);
+      setPhotoFailures(failures);
+    } finally {
+      processingRef.current = false;
+      setProcessing(false);
+      if (fileRef.current) fileRef.current.value = "";
+      if (cameraRef.current) cameraRef.current.value = "";
     }
-    if (added.length) setPhotos((p) => [...p, ...added]);
   };
-
-  const onPickAdd = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) addPhotos(e.target.files);
-    if (fileRef.current) fileRef.current.value = "";
+  const removePhoto = (photoId: string) => {
+    const removed = photosRef.current.find(photo => photo.id === photoId);
+    if (!removed) return;
+    if (removed.kind === "existing") {
+      setRemovedPaths(prev => [...new Set([...prev, removed.path])]);
+      if (removed.source) releasePhoto(removed.source);
+    } else releasePhoto(removed);
+    setPhotos(prev => prev.filter(photo => photo.id !== photoId));
   };
-
-  const onPickReplace = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const idx = replaceIdxRef.current;
-    const file = e.target.files?.[0];
-    if (idx == null || !file) return;
-    const isHeicByName = /\.(heic|heif)$/i.test(file.name);
-    if (!ALLOWED[file.type] && !isHeicByName) {
-      toast.error("Format i palejuar");
-    } else if (file.size === 0 || file.size > MAX_BYTES) {
-      toast.error("Madhësi e palejuar (maks 10MB)");
-    } else {
-      setPhotos((p) => {
-        const next = [...p];
-        const prev = next[idx];
-        if (prev?.kind === "existing") setRemovedPaths((r) => [...r, prev.path]);
-        if (prev?.kind === "new") URL.revokeObjectURL(prev.previewUrl);
-        next[idx] = {
-          kind: "new",
-          file,
-          previewUrl: URL.createObjectURL(file),
-          mime: file.type,
-        };
-        return next;
-      });
-    }
-    replaceIdxRef.current = null;
-    if (replaceRef.current) replaceRef.current.value = "";
+  const openEditor = async (photoId: string) => {
+    if (processingRef.current || saving) return;
+    const photo = photosRef.current.find(photo => photo.id === photoId);
+    if (!photo) return;
+    if (photo.kind === "new" || photo.source) { setEditorId(photoId); return; }
+    processingRef.current = true;
+    setProcessing(true);
+    try {
+      const response = await fetch(photo.url);
+      if (!response.ok) throw new Error("photo");
+      const blob = await response.blob();
+      const file = new File([blob], "photo", { type: blob.type });
+      const originalUrl = URL.createObjectURL(file);
+      const source: PendingImage = { id: photoId, originalFile: file, originalUrl, file, previewUrl: originalUrl, mime: file.type };
+      if (!photosRef.current.some(item => item.id === photoId)) { releasePhoto(source); return; }
+      setPhotos(prev => prev.map(item => item.id === photoId && item.kind === "existing" ? { ...item, source } : item));
+      setEditorId(photoId);
+    } catch { setPhotoFailures({ decode: 1 }); }
+    finally { processingRef.current = false; setProcessing(false); }
   };
-
-  const removePhoto = (idx: number) => {
-    setPhotos((p) => {
-      const next = [...p];
-      const [r] = next.splice(idx, 1);
-      if (r?.kind === "existing") setRemovedPaths((rp) => [...rp, r.path]);
-      if (r?.kind === "new") URL.revokeObjectURL(r.previewUrl);
-      return next;
-    });
+  const savePhoto = (photoId: string, file: File, edit: PhotoEdit) => {
+    const photo = photosRef.current.find(item => item.id === photoId);
+    const source = photo?.kind === "new" ? photo : photo?.source;
+    if (!photo || !source) return;
+    if (photo.kind === "existing") setRemovedPaths(prev => [...new Set([...prev, photo.path])]);
+    if (source.previewUrl !== source.originalUrl) URL.revokeObjectURL(source.previewUrl);
+    const next: NewPhoto = { ...source, kind: "new", file, mime: file.type, previewUrl: URL.createObjectURL(file), edit };
+    setPhotos(prev => prev.map(item => item.id === photoId ? next : item));
+    editorNavigation.close();
   };
-
-  const movePhoto = (from: number, dir: -1 | 1) => {
-    setPhotos((p) => {
-      const to = from + dir;
-      if (to < 0 || to >= p.length) return p;
-      const next = [...p];
-      [next[from], next[to]] = [next[to], next[from]];
-      return next;
-    });
-  };
+  const selectedPhoto = photos.find(photo => photo.id === editorId);
+  const editorPhoto = selectedPhoto?.kind === "new" ? selectedPhoto : selectedPhoto?.source;
 
   const toggleDelivery = (opt: string) =>
     setDelivery((d) => (d.includes(opt) ? d.filter((x) => x !== opt) : [...d, opt]));
@@ -330,7 +321,7 @@ function EditListingPage() {
   const handleCancel = () => setConfirmCancel(true);
 
   const handleSave = async () => {
-    if (saving) return;
+    if (saving || processing) return;
     const priceNum = Number(price.replace(",", "."));
     if (!title.trim()) return toast.error("Shto titullin");
     if (!catCategory) return toast.error("Zgjidh kategorinë");
@@ -351,7 +342,7 @@ function EditListingPage() {
           const { error } = await supabase.storage
             .from("photos")
             .upload(path, compressed, { contentType: compressed.type, upsert: false });
-          if (error) throw new Error(error.message);
+          if (error) { setPhotoFailures({ upload: photos.length - finalPaths.length }); throw new Error("photo-upload"); }
           finalPaths.push(path);
         }
       }
@@ -405,12 +396,19 @@ function EditListingPage() {
         await supabase.storage.from("photos").remove(removedPaths);
       }
 
+      // Confirmed photo order must refresh every cached product/feed representation.
+      for (const query of queryClient.getQueryCache().getAll()) {
+        const key = query.queryKey[0];
+        if (typeof key === "string" && /listing|wardrobe|recommend|feed|favorite|saved|search|explore|profile|home|category/.test(key)) {
+          void queryClient.invalidateQueries({ queryKey: query.queryKey });
+        }
+      }
       toast.success("Ndryshimet u ruajtën! Artikulli është duke u rishikuar.");
       setTimeout(() => {
         navigate({ to: "/listing/$id/manage", params: { id } });
       }, 1000);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Ruajtja dështoi");
+      if (!(err instanceof Error && err.message === "photo-upload")) toast.error(t("create.failed"));
       setSaving(false);
     }
   };
@@ -468,101 +466,18 @@ function EditListingPage() {
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 pb-36">
-          {/* Section 1: Photos */}
-          <div className="no-scrollbar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5 pb-1">
-            {photos.map((ph, i) => {
-              const src = ph.kind === "existing" ? ph.url : ph.previewUrl;
-              return (
-                <div
-                  key={i}
-                  className="relative h-[125px] w-[100px] shrink-0 overflow-hidden rounded-xl"
-                  style={{ background: CARD, border: `1px solid ${DIVIDER}` }}
-                >
-                  {src && <img src={src} alt="" className="h-full w-full bg-background object-contain object-center" />}
-                  <button
-                    type="button"
-                    onClick={() => removePhoto(i)}
-                    className={`absolute right-0 top-0 grid h-11 w-11 place-items-start justify-end rounded-tr-xl bg-transparent ${FOCUS_CLASS}`}
-                    aria-label={`Fshij foton ${i + 1}`}
-                  >
-                    <span
-                      className="grid h-6 w-6 place-items-center rounded-bl-xl rounded-tr-xl"
-                      style={{ background: OVERLAY_SCRIM, color: OVERLAY_GLYPH }}
-                      aria-hidden="true"
-                    >
-                      <X className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      replaceIdxRef.current = i;
-                      replaceRef.current?.click();
-                    }}
-                    className={`absolute left-0 top-0 grid h-11 w-11 place-items-start justify-start rounded-tl-xl bg-transparent ${FOCUS_CLASS}`}
-                    aria-label={`Ndrysho foton ${i + 1}`}
-                  >
-                    <span
-                      className="grid h-6 w-6 place-items-center rounded-br-xl rounded-tl-xl"
-                      style={{ background: OVERLAY_SCRIM, color: OVERLAY_GLYPH }}
-                      aria-hidden="true"
-                    >
-                      <Pencil className="h-3 w-3" aria-hidden="true" />
-                    </span>
-                  </button>
-                  <div
-                    className="absolute inset-x-0 bottom-0 flex items-center justify-between px-1 py-0.5"
-                    style={{ background: OVERLAY_SCRIM }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => movePhoto(i, -1)}
-                      className={`grid h-6 w-6 place-items-center text-[12px] disabled:opacity-30 ${FOCUS_CLASS}`}
-                      style={{ color: OVERLAY_GLYPH }}
-                      disabled={i === 0}
-                      aria-label={`Zhvendos foton ${i + 1} majtas`}
-                    >
-                      <span aria-hidden="true">‹</span>
-                    </button>
-                    <span
-                      className="text-[10px]"
-                      style={{ color: OVERLAY_MUTED }}
-                      aria-hidden="true"
-                    >
-                      ⠿
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => movePhoto(i, 1)}
-                      className={`grid h-6 w-6 place-items-center text-[12px] disabled:opacity-30 ${FOCUS_CLASS}`}
-                      style={{ color: OVERLAY_GLYPH }}
-                      disabled={i === photos.length - 1}
-                      aria-label={`Zhvendos foton ${i + 1} djathtas`}
-                    >
-                      <span aria-hidden="true">›</span>
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-            {photos.length < MAX_PHOTOS && (
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className={`grid h-[100px] w-[100px] shrink-0 place-items-center rounded-xl transition active:scale-[0.98] ${FOCUS_CLASS}`}
-                style={{ background: CARD, color: INK, border: `1px solid ${DIVIDER}` }}
-                aria-label="Shto foto"
-              >
-                <div className="flex flex-col items-center gap-1">
-                  <Plus className="h-5 w-5" aria-hidden="true" />
-                  <span className="text-[11px] font-semibold">Shto</span>
-                </div>
-              </button>
-            )}
+          {/* Shared photo management; the rest of the editor is unchanged. */}
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            <button type="button" disabled={processing || saving || photos.length >= MAX_PHOTOS} onClick={() => fileRef.current?.click()} className="flex min-h-20 items-center justify-center gap-2 rounded-xl bg-muted text-sm font-medium text-primary"><Images size={22} />{t("create.choose_photos")}</button>
+            <button type="button" disabled={processing || saving || photos.length >= MAX_PHOTOS} onClick={() => cameraRef.current?.click()} className="flex min-h-20 items-center justify-center gap-2 rounded-xl bg-muted text-sm font-medium text-primary"><Camera size={22} />{t("create.camera")}</button>
           </div>
-          <p className="mt-2 text-[11px]" style={{ color: MUTED }}>
-            Fotot në formatin portret (3:4) funksionojnë më mirë
-          </p>
+          <PhotoUploadNotice failures={photoFailures} onDismiss={() => setPhotoFailures({})} />
+          {processing && <p role="status" className="mt-3 text-sm text-muted-foreground">{t("create.processing")}</p>}
+          <p className="mt-4 text-sm text-muted-foreground">{t("create.photo_count", { count: photos.length, max: MAX_PHOTOS })}</p>
+          <PhotoStrip large images={photos.map(photo => ({ id: photo.id, previewUrl: photo.kind === "existing" ? photo.url : photo.previewUrl }))}
+            onAdd={() => fileRef.current?.click()} onEdit={photoId => void openEditor(photoId)} onRemove={removePhoto}
+            onReorder={(from, to) => setPhotos(prev => reorderPhotos(prev, from, to))} disabled={saving} />
+          <PhotoInstructions count={photos.length} />
 
           {/* Section 2: Category */}
           <Label htmlFor="edit-category-trigger">Kategoria</Label>
@@ -829,7 +744,7 @@ function EditListingPage() {
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || processing}
             aria-busy={saving || undefined}
             className={`relative inline-flex h-[54px] w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold transition enabled:active:scale-[0.98] disabled:active:scale-100 disabled:opacity-70 ${FOCUS_CLASS}`}
             style={{ background: CORAL_GRADIENT, color: OVERLAY_GLYPH }}
@@ -856,19 +771,25 @@ function EditListingPage() {
         <input
           ref={fileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+          accept="image/*"
           multiple
           className="hidden"
           onChange={onPickAdd}
         />
         <input
-          ref={replaceRef}
+          ref={cameraRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+          accept="image/*"
           className="hidden"
-          onChange={onPickReplace}
+          capture="environment"
+          onChange={onPickAdd}
         />
 
+        {editorPhoto && <ClientOnly><Suspense fallback={<div role="status" className="fixed inset-0 z-[100000] grid place-items-center bg-background"><Loader2 size={24} className="animate-spin" /></div>}>
+          <PhotoEditor key={editorPhoto.id} photo={editorPhoto} isMain={photos[0]?.id === editorPhoto.id}
+            onCancel={() => editorNavigation.close()} onSave={(file, edit) => savePhoto(editorPhoto.id, file, edit)}
+            onDelete={() => { removePhoto(editorPhoto.id); editorNavigation.close(); }} />
+        </Suspense></ClientOnly>}
         {/* Category picker sheets */}
         <Sheet open={catSheet !== null} onOpenChange={(o) => !o && setCatSheet(null)}>
           <SheetContent

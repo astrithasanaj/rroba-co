@@ -1,3 +1,5 @@
+import { PhotoUploadNotice, PhotoInstructions } from "@/components/marketplace/create-listing/PhotoUploadNotice";
+import { LISTING_PHOTO_LIMITS, prepareListingPhotos, reorderPhotos, type PhotoFailures } from "@/components/marketplace/create-listing/photo-management";
 import { usePageBack } from "@/hooks/usePageBack";
 import "@/components/marketplace/create-listing/create-listing.css";
 import { ClientOnly, createFileRoute, useBlocker, useNavigate } from "@tanstack/react-router";
@@ -9,7 +11,7 @@ import { getCurrentUser } from "@/hooks/useCurrentUser";
 import { CONDITIONS } from "@/lib/listings";
 import { useTranslation } from "@/i18n";
 import { createValueLabel } from "@/components/marketplace/create-listing/createLabels";
-import { compressImage, normalizeFile, PRODUCT_IMAGE_OPTIONS } from "@/utils/compressImage";
+import { compressImage, PRODUCT_IMAGE_OPTIONS } from "@/utils/compressImage";
 import {
   resolveSizeKind,
   isSizeRequired,
@@ -58,9 +60,7 @@ export const Route = createFileRoute("/sell")({
     ],
   }),
 });
-const MAX_PHOTOS = 8;
-const MAX_BYTES = 10 * 1024 * 1024;
-const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+const MAX_PHOTOS = LISTING_PHOTO_LIMITS.count;
 const PhotoEditor = lazy(() => import("@/components/marketplace/create-listing/PhotoEditor"));
 function SellPage() {
   const navigate = useNavigate();
@@ -73,6 +73,7 @@ function SellPage() {
   imageRef.current = images;
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const [photoFailures, setPhotoFailures] = useState<PhotoFailures>({});
   const [processing, setProcessing] = useState(false);
   const processingRef = useRef(false);
   const [catCategory, setCatCategory] = useState("");
@@ -171,32 +172,16 @@ function SellPage() {
   const pickFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || processingRef.current) return;
-    const list = Array.from(files).slice(0, MAX_PHOTOS - imageRef.current.length);
+    const list = Array.from(files);
     processingRef.current = true;
     setProcessing(true);
     try {
-      const added: PendingImage[] = [];
-      for (const file of list) {
-        if (!ALLOWED.includes(file.type) && !/\.(heic|heif)$/i.test(file.name)) {
-          toast.error(t("create.invalid_format", { name: file.name }));
-          continue;
-        }
-        if (file.size === 0 || file.size > MAX_BYTES) {
-          toast.error(t("create.invalid_size", { name: file.name }));
-          continue;
-        }
-        try {
-          const source = await normalizeFile(file);
-          const originalUrl = URL.createObjectURL(source);
-          added.push({ id: crypto.randomUUID(), originalFile: source, originalUrl, file: source, previewUrl: originalUrl, mime: source.type });
-        } catch {
-          toast.error(t("create.invalid_image", { name: file.name }));
-        }
-      }
+      const { added, failures } = await prepareListingPhotos(list, MAX_PHOTOS - imageRef.current.length);
       if (added.length) {
         setImages((prev) => [...prev, ...added]);
         clearError("photos");
       }
+      setPhotoFailures(failures);
     } finally {
       processingRef.current = false;
       setProcessing(false);
@@ -208,10 +193,6 @@ function SellPage() {
     const removed = imageRef.current.find((item) => item.id === id);
     if (removed) releasePhoto(removed);
     setImages((prev) => changePhoto(prev, { type: "remove", id }));
-  };
-  const removeImage = (idx: number) => {
-    const photo = imageRef.current[idx];
-    if (photo) removePhoto(photo.id);
   };
   const editorPhoto = images.find((item) => item.id === screen.photoId);
   const savePhoto = (id: string, file: File, edit: PhotoEdit) => {
@@ -270,7 +251,7 @@ function SellPage() {
         const { error } = await supabase.storage
           .from("photos")
           .upload(path, compressed, { contentType: compressed.type, upsert: false });
-        if (error) throw new Error(error.message);
+        if (error) { setPhotoFailures({ upload: images.length - uploaded.length }); throw new Error("photo-upload"); }
         uploaded.push(path);
       }
       const insertPayload: Record<string, unknown> = {
@@ -305,7 +286,8 @@ function SellPage() {
       toast.success(t("create.success"));
       navigate({ to: "/product/$id", params: { id: data.id } });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("create.failed"));
+      if (!(err instanceof Error && err.message === "photo-upload")) toast.error(t("create.failed"));
+      else nav.go({ step: 1 });
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -317,7 +299,9 @@ function SellPage() {
     <PhotoStrip
       images={images}
       onAdd={() => fileRef.current?.click()}
-      onRemove={removeImage}
+      onRemove={removePhoto}
+      onReorder={(from, to) => setImages(prev => reorderPhotos(prev, from, to))}
+      disabled={submitting}
       onEdit={(photoId) => nav.go({ ...screen, photoId })}
     />
   );
@@ -382,6 +366,7 @@ function SellPage() {
                     {t("create.camera")}
                   </button>
                 </div>
+                <PhotoUploadNotice failures={photoFailures} onDismiss={() => setPhotoFailures({})} />
                 {processing && (
                   <p role="status" className="mt-3 flex gap-2 text-sm text-muted-foreground">
                     <Loader2 size={18} className="animate-spin" />
@@ -394,7 +379,7 @@ function SellPage() {
                       {t("create.photo_count", { count: images.length, max: MAX_PHOTOS })}
                     </p>
                     {photos}
-                    <p className="text-[13px] text-muted-foreground">{t("create.main_tip")}</p>
+                    <PhotoInstructions count={images.length} />
                   </div>
                 )}
                 <InlineError show={invalid("photos")} text={t("create.need_photo")} />
@@ -403,7 +388,9 @@ function SellPage() {
             )}
             {screen.step === 2 && (
               <>
+                <PhotoUploadNotice failures={photoFailures} onDismiss={() => setPhotoFailures({})} />
                 {photos}
+                <PhotoInstructions count={images.length} />
                 <div data-field="title" className="mt-5">
                   <label htmlFor="sell-title" className="mb-2 block text-base font-semibold">
                     {t("create.title_field")}
@@ -701,7 +688,7 @@ function SellPage() {
           <PhotoEditor key={editorPhoto.id} photo={editorPhoto} isMain={images[0]?.id === editorPhoto.id}
             onCancel={nav.back} onSave={(file, edit) => savePhoto(editorPhoto.id, file, edit)}
             onDelete={() => { removePhoto(editorPhoto.id); nav.back(); }}
-            onMain={() => setImages((prev) => changePhoto(prev, { type: "main", id: editorPhoto.id }))} />
+            />
         </Suspense></ClientOnly>}
         <AlertDialog
           open={discardOpen || blocker.status === "blocked"}
