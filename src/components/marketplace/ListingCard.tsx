@@ -1,6 +1,7 @@
+import { rememberLoadedImage, wasImageLoaded, forgetLoadedImage } from "@/lib/image-readiness";
 import { SoldRibbon } from "@/components/marketplace/SoldRibbon";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { LikeButton } from "./LikeButton";
 import type { ListingView } from "@/lib/listings";
@@ -34,8 +35,19 @@ export function ListingCard({
   const isCompact = isHome || isFeed;
   const aspectClass = "aspect-[4/5]";
   const isSold = listing.sold || listing.status === "sold";
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageBroken, setImageBroken] = useState(false);
+  const [readyImage, setReadyImage] = useState<{ url: string; cached: boolean } | null>(null);
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const imageLoaded = readyImage?.url === listing.coverUrl;
+  const imageBroken = brokenUrl === listing.coverUrl;
+  const attachImage = useCallback((image: HTMLImageElement | null) => {
+    // The ref runs on attachment, before paint, including browser-cache hits
+    // whose load event may already have happened before React attached it.
+    if (image && (wasImageLoaded(listing.coverUrl) || image.complete && image.naturalWidth > 0)) {
+      rememberLoadedImage(listing.coverUrl);
+      setReadyImage({ url: listing.coverUrl, cached: true });
+    }
+  }, [listing.coverUrl]);
+  const imageTransition = readyImage?.cached ? "none" : "opacity 80ms linear";
   const queryClient = useQueryClient();
   const prefetch = () => {
     prefetchProductListing(queryClient, listing.id);
@@ -70,23 +82,29 @@ export function ListingCard({
           style={{
             backgroundColor: "var(--background)",
             opacity: hasCover && imageLoaded ? 0 : 1,
-            transition: "opacity 80ms linear",
+            transition: imageTransition,
           }}
         />
 
         {hasCover && (
           <img
+            ref={attachImage}
             src={listing.coverUrl}
             alt={listing.title}
             loading={eager ? "eager" : "lazy"}
             decoding="async"
             fetchPriority={eager ? "high" : "auto"}
-            onLoad={() => setImageLoaded(true)}
-            onError={() => setImageBroken(true)}
+            onLoad={() => {
+              const cached = wasImageLoaded(listing.coverUrl);
+              rememberLoadedImage(listing.coverUrl);
+              setReadyImage(previous => previous?.url === listing.coverUrl
+                ? previous : { url: listing.coverUrl, cached });
+            }}
+            onError={() => { forgetLoadedImage(listing.coverUrl); setBrokenUrl(listing.coverUrl); }}
             className="h-full w-full object-contain object-center"
             style={{
               opacity: imageLoaded ? 1 : 0,
-              transition: "opacity 80ms linear",
+              transition: imageTransition,
             }}
           />
         )}
