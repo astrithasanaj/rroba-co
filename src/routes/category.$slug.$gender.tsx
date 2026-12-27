@@ -26,7 +26,7 @@ export const Route = createFileRoute("/category/$slug/$gender")({
   beforeLoad: ({ params, search }) => {
     const slug = params.slug;
     const gender = params.gender;
-    const childShortcut: ShortcutId | undefined = gender === "vajza" || gender === "djem" ? gender : undefined;
+    const childShortcut: ShortcutId | undefined = gender === "vajza" || gender === "djem" || (slug === "femije" && gender === "bebe") ? gender : undefined;
     const genderTab: GenderTab | undefined = childShortcut
       ? "Fëmijë"
       : gender === "femra"

@@ -66,6 +66,7 @@ export function CategoryPickerSheet({
   initialBucket = false,
   gender = "Femra",
   zIndex = 60,
+  preserveGroupContext = false,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -76,6 +77,7 @@ export function CategoryPickerSheet({
   initialBucket?: boolean;
   gender?: Gender;
   zIndex?: number;
+  preserveGroupContext?: boolean;
 }) {
   const { t } = useTranslation();
   const [mounted, setMounted] = useState(open);
@@ -204,6 +206,7 @@ export function CategoryPickerSheet({
 
   const pickWholeGroup = (node: CategoryNode, group: SubcategoryNode) => {
     const sel = emptySelection();
+    if (preserveGroupContext && node.key === FEMIJE_KEY) sel.subcategories.add(`${node.key}::${group.label}`);
     for (const leaf of groupLeafLabels(group)) {
       sel.subcategories.add(`${node.key}::${leaf}`);
     }
@@ -212,6 +215,7 @@ export function CategoryPickerSheet({
 
   const pickLeaves = (node: CategoryNode, leaves: Set<string>) => {
     const sel = emptySelection();
+    if (preserveGroupContext && level.kind === "leaves" && node.key === FEMIJE_KEY) sel.subcategories.add(`${node.key}::${level.group.label}`);
     for (const leaf of leaves) sel.subcategories.add(`${node.key}::${leaf}`);
     applyAndClose(sel);
   };

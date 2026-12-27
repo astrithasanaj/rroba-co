@@ -227,6 +227,9 @@ export const sq = {
   },
 
 search: {
+    kids_placeholder: "Kërko te Fëmijë & bebe",
+    kids_load_error: "Artikujt nuk u ngarkuan. Provo përsëri.",
+    kids_retry: "Provo përsëri",
     title: "Eksploro",
     search_placeholder: "Kërko veshje, marka ose kategori",
     search_aria: "Kërko",

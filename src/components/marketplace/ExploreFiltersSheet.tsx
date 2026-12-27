@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { kidsProductTypes, kidsShortcut } from "@/lib/kids-browsing";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -63,6 +65,7 @@ export type ExploreFilterValues = {
 type ApplyValue = { values: ExploreFilterValues; selection: CategorySelection };
 
 type Props = {
+  childrenScope?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   values: ExploreFilterValues;
@@ -80,6 +83,7 @@ type Props = {
 
 export function ExploreFiltersSheet({
   open,
+  childrenScope = false,
   onOpenChange,
   values,
   selection,
@@ -101,6 +105,7 @@ export function ExploreFiltersSheet({
   const [showBrands, setShowBrands] = useState(false);
   const [showSizes, setShowSizes] = useState(false);
   const [showCategories, setShowCategories] = useState(false);
+  const categoryNavigation = useSheetBack(childrenScope && showCategories, setShowCategories);
 
   useEffect(() => {
     if (!open) return;
@@ -135,12 +140,12 @@ export function ExploreFiltersSheet({
 
   const sizeGroups: SizeFilterGroup[] = useMemo(
     () =>
-      sizeGroupsFor(genderTab, shortcut, selectedSubcategoryLabels(draftSelection)).map((group) => ({
+      sizeGroupsFor(genderTab, childrenScope ? kidsShortcut({ subs: [...draftSelection.subcategories] }) ?? shortcut : shortcut, childrenScope ? kidsProductTypes(draftSelection) : selectedSubcategoryLabels(draftSelection)).map((group) => ({
         id: group.id,
         label: t(group.id === "shoes" ? "search.cat_kepuce" : "search.cat_veshje"),
         options: group.options,
       })),
-    [genderTab, shortcut, draftSelection, t],
+    [genderTab, shortcut, draftSelection, childrenScope, t],
   );
 
   const clearDraft = () => {
@@ -179,7 +184,7 @@ export function ExploreFiltersSheet({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={handleOpenChange}>
+      <Sheet open={open && !(childrenScope && showCategories)} onOpenChange={handleOpenChange}>
         <SheetContent
           side="bottom"
           hideClose
@@ -409,14 +414,17 @@ export function ExploreFiltersSheet({
           countResults={(sizes) => countResults({ ...draftInput, sizes })}
         />
       )}
-      <CategoryPickerSheet
+      {childrenScope ? showCategories && createPortal(
+        <CategoryPickerSheet open={showCategories} onOpenChange={categoryNavigation.handleOpenChange} value={draftSelection} onApply={setDraftSelection} gender="Fëmijë" zIndex={100001} preserveGroupContext />,
+        document.body,
+      ) : <CategoryPickerSheet
         open={showCategories}
         onOpenChange={setShowCategories}
         value={draftSelection}
         onApply={setDraftSelection}
         gender={genderTab ?? "Femra"}
         zIndex={100001}
-      />
+      />}
     </>
   );
 }

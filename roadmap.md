@@ -1,5 +1,9 @@
 # Current work
 
+- [x] Correct dedicated children’s navigation, scoped queries/filters and reference presentation without changing other categories.
+- [x] Verify mobile sizes, inventory exclusion, history/reset, regression tests and deliver screenshots/report.
+- [ ] Verify children’s browsing on physical TestFlight; waits on native device access.
+
 - [x] Inspect and implement reusable reference-led profile sharing, local PNG exports and documented native fallbacks.
 - [x] Verify viewed-profile identity, eligibility, templates/colors, downloads, links, modal navigation, safe areas and checks.
 - [ ] Verify native sharing/Photos/universal links on physical TestFlight; waits on runtime/device and native configuration.

@@ -1,5 +1,7 @@
+import { KidsCategoryPage } from "@/components/marketplace/KidsCategoryPage";
+import { isKidsBrowse } from "@/lib/kids-browsing";
 import { applyListingAvailability } from "@/lib/listing-availability";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -152,12 +154,25 @@ export const Route = createFileRoute("/search")({
     priceMax: searchString(s.priceMax),
     tab: s.tab === "profile" || s.tab === "brand" || s.tab === "category" ? s.tab : undefined,
   }),
+  head: () => ({ meta: [
+    { title: "Explore | Rroba" },
+    { name: "description", content: "Discover available fashion, kids and baby items, and more on Rroba." },
+    { property: "og:title", content: "Explore | Rroba" },
+    { property: "og:description", content: "Discover available items on Rroba." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: () => (
     <SwipeBackWrapper>
-      <SearchPage />
+      <SearchContent />
     </SwipeBackWrapper>
   ),
 });
+
+function SearchContent() {
+  const search = getRouteApi("/search").useSearch();
+  return isKidsBrowse(search) ? <KidsCategoryPage /> : <SearchPage />;
+}
 
 const NO_BRANDS: BrandEntry[] = [];
 

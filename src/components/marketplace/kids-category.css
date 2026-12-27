@@ -1,0 +1,27 @@
+.kids-category { color: var(--brand-ink); padding-bottom: 128px; }
+.kids-category-header { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: center; height: 52px; padding: 0 14px; }
+.kids-category-header h1 { text-align: center; font-size: 17px; font-weight: 600; line-height: 22px; }
+.kids-category-back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.kids-category-back span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--kids-search-surface) 85%, transparent); backdrop-filter: blur(12px); }
+.kids-category-search { display: flex; align-items: center; gap: 10px; height: 46px; margin: 12px 14px 18px; padding: 0 16px; border-radius: 24px; background: var(--kids-search-surface); color: var(--brand-ink-secondary); }
+.kids-category-search input { flex: 1; min-width: 0; background: transparent; color: var(--brand-ink); font-size: 16px; outline: none; }
+.kids-category-search input::placeholder { color: var(--kids-placeholder); }
+.kids-category-tiles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; padding: 0 14px; }
+.kids-category-tiles button { min-width: 0; text-align: center; }
+.kids-category-tiles img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 17px; }
+.kids-category-tiles span { display: block; margin-top: 8px; font-size: 14px; font-weight: 500; line-height: 18px; }
+.kids-category-tiles button[aria-pressed=true] img { outline: 2px solid var(--brand-rose); outline-offset: 2px; }
+.kids-category-tiles button[aria-pressed=true] span { color: var(--brand-rose); }
+.kids-category-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; padding: 0 14px; margin-top: 20px; }
+.kids-category-filters button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; height: 44px; padding: 0 5px; border: 1px solid var(--brand-border); border-radius: 14px; font-size: 14px; font-weight: 500; background: var(--brand-surface); }
+.kids-category-filters button[data-active=true] { border-color: var(--brand-rose); color: var(--brand-rose); }
+.kids-category-filters button:disabled { opacity: .45; }
+.kids-category-filters button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kids-category-arrivals { margin: 24px 14px 15px; font-size: 18px; line-height: 23px; font-weight: 600; }
+.kids-category-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 9px; padding: 0 14px; }
+.kids-category-grid a > div:first-child { border-radius: 15px; }
+.kids-category-grid .type-feed-title { font-size: 14.5px; font-weight: 600; line-height: 19px; }
+.kids-category-grid .type-feed-meta { font-size: 13.5px; font-weight: 400; line-height: 18px; color: var(--kids-metadata) !important; }
+.kids-category-grid a > div:last-child { padding-left: 0; padding-right: 0; }
+.kids-category-empty { padding: 32px 20px; text-align: center; color: var(--brand-ink-secondary); font-size: 15px; }
+.kids-category button:focus-visible { outline: 2px solid var(--brand-rose); outline-offset: 2px; }

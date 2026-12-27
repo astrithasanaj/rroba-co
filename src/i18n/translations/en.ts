@@ -226,6 +226,9 @@ export const en: TranslationSchema = {
   },
 
 search: {
+    kids_placeholder: "Search in Kids & Baby",
+    kids_load_error: "Items could not be loaded. Try again.",
+    kids_retry: "Try again",
     title: "Explore",
     search_placeholder: "Search clothing, brands, or categories",
     search_aria: "Search",
