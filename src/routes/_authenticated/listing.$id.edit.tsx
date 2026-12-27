@@ -7,7 +7,7 @@ import { LISTING_PHOTO_LIMITS, prepareListingPhotos, reorderPhotos, type PhotoFa
 import { releasePhoto, type PendingImage, type PhotoEdit } from "@/components/marketplace/create-listing/photo-editing";
 import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import { usePageBack } from "@/hooks/usePageBack";
-import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
+import { createFileRoute, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Camera, Images, Loader2, X, Grid3x3 } from "lucide-react";
 import { toast } from "sonner";
@@ -200,10 +200,33 @@ function EditListingPage() {
   useSheetBack(catSheet !== null, open => { if (!open) setCatSheet(null); });
   const cancelNavigation = useSheetBack(confirmCancel, setConfirmCancel);
 
+  // History back (browser, Android or native swipe) asks the same question as
+  // the arrow. Sheets and the dialog itself stay on this path and pass through.
+  const leavingRef = useRef(false);
+  const confirmQueuedRef = useRef(false);
+  useBlocker({
+    shouldBlockFn: ({ current, next, action }) => {
+      if (leavingRef.current || loading || next.pathname === current.pathname) return false;
+      if (action === "PUSH" || action === "REPLACE") {
+        setConfirmCancel(true);
+      } else if (!confirmQueuedRef.current) {
+        // Wait until the blocked entry is restored before the dialog adds its own.
+        confirmQueuedRef.current = true;
+        window.addEventListener("popstate", () => {
+          confirmQueuedRef.current = false;
+          setConfirmCancel(true);
+        }, { once: true });
+      }
+      return true;
+    },
+    enableBeforeUnload: false,
+  });
+
   useEffect(() => {
     (async () => {
       const { data: row } = await supabase.from("listings").select("*").eq("id", id).maybeSingle();
       if (!row || row.user_id !== user.id) {
+        leavingRef.current = true;
         navigate({ to: "/profile" });
         return;
       }
@@ -400,6 +423,7 @@ function EditListingPage() {
         }
       }
       toast.success("Ndryshimet u ruajtën! Artikulli është duke u rishikuar.");
+      leavingRef.current = true;
       setTimeout(() => {
         navigate({ to: "/listing/$id/manage", params: { id } });
       }, 1000);
@@ -931,7 +955,7 @@ function EditListingPage() {
                 Kthehu
               </AlertDialogCancel>
               <AlertDialogAction
-                onClick={event => { event.preventDefault(); cancelNavigation.close(goBack); }}
+                onClick={event => { event.preventDefault(); leavingRef.current = true; cancelNavigation.close(goBack); }}
                 className={`rounded-full ${FOCUS_CLASS}`}
                 style={{ background: CORAL_GRADIENT, color: OVERLAY_GLYPH }}
               >

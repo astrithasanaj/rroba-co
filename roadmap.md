@@ -94,3 +94,6 @@
 - [x] Deliver recommendation report, isolated demonstrations and screenshots in a ZIP.
 
 - [ ] Enable new behavioral collection only after approved privacy disclosure/control review; collection remains disabled.
+
+- [x] Extend Edit Listing’s existing leave confirmation to history back (browser/Android/native swipe); sheets and the dialog close first; verified in browser and simulated Despia-iOS, no saves.
+- [ ] Verify the Edit Listing history-back confirmation with a native swipe on physical iPhone/TestFlight; waits on device access.
