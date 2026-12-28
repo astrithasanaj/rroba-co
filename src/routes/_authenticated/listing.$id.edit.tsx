@@ -7,6 +7,7 @@ import { LISTING_PHOTO_LIMITS, prepareListingPhotos, reorderPhotos, type PhotoFa
 import { releasePhoto, type PendingImage, type PhotoEdit } from "@/components/marketplace/create-listing/photo-editing";
 import { useSheetBack } from "@/components/marketplace/useSheetBack";
 import { usePageBack } from "@/hooks/usePageBack";
+import { hasListingEditChanges, type ListingEditState } from "@/lib/listing-edit-state";
 import { createFileRoute, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Camera, Images, Loader2, X, Grid3x3 } from "lucide-react";
@@ -189,6 +190,13 @@ function EditListingPage() {
   const [city, setCity] = useState("");
   const [cityId, setCityId] = useState<string | null>(null);
   const [delivery, setDelivery] = useState<string[]>([]);
+  const [original, setOriginal] = useState<ListingEditState | null>(null);
+  const hasChanges = hasListingEditChanges(original, {
+    category: catCategory, gender: catGender, subcategory: catSub, condition,
+    title, description, brand, size, color, price, city, cityId, delivery,
+    // A confirmed replacement is new; opening/cancelling its editor is not.
+    photos: photos.map(photo => photo.kind === "existing" ? photo.path : `new:${photo.id}`),
+  });
 
   const [sizeSheet, setSizeSheet] = useState(false);
   const [brandSheet, setBrandSheet] = useState(false);
@@ -206,7 +214,7 @@ function EditListingPage() {
   const confirmQueuedRef = useRef(false);
   useBlocker({
     shouldBlockFn: ({ current, next, action }) => {
-      if (leavingRef.current || loading || next.pathname === current.pathname) return false;
+      if (leavingRef.current || loading || !hasChanges || next.pathname === current.pathname) return false;
       if (action === "PUSH" || action === "REPLACE") {
         setConfirmCancel(true);
       } else if (!confirmQueuedRef.current) {
@@ -264,6 +272,16 @@ function EditListingPage() {
       setCityId((row as unknown as { city_id?: string | null }).city_id ?? null);
       // Drop "Posta" if previously saved
       setDelivery(((row.delivery ?? []) as string[]).filter((d) => d !== "Posta"));
+      setOriginal({
+        category: row.category ?? "", gender: row.gender ?? "", subcategory: row.subcategory ?? "",
+        condition: row.condition ?? "", title: row.title ?? "", description: row.description ?? "",
+        brand: row.brand ?? "", size: row.size ?? "",
+        color: (row.color ?? "").split(",").map((c: string) => c.trim()).filter(Boolean),
+        price: String(row.price ?? ""), city: row.city ?? "",
+        cityId: (row as unknown as { city_id?: string | null }).city_id ?? null,
+        delivery: ((row.delivery ?? []) as string[]).filter(d => d !== "Posta"),
+        photos: [...paths],
+      });
       setLoading(false);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -337,7 +355,7 @@ function EditListingPage() {
   const toggleDelivery = (opt: string) =>
     setDelivery((d) => (d.includes(opt) ? d.filter((x) => x !== opt) : [...d, opt]));
 
-  const handleCancel = () => setConfirmCancel(true);
+  const handleCancel = () => { if (hasChanges) setConfirmCancel(true); else goBack(); };
 
   const handleSave = async () => {
     if (saving || processing) return;
